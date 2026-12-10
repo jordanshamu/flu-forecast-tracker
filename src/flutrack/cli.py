@@ -153,6 +153,13 @@ def cmd_hub_checks(args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    from .dashboard import build
+
+    print(build(Paths(), Path(args.out) if args.out else None))
+    return 0
+
+
 def cmd_report(args) -> int:
     from .report import update_readme
 
@@ -235,6 +242,10 @@ def main(argv=None) -> int:
     p = sub.add_parser("hub-checks", help="checks on the hub archive behind the as_of release rule")
     p.add_argument("--hub", required=True)
     p.set_defaults(func=cmd_hub_checks)
+
+    p = sub.add_parser("dashboard", help="build the static dashboard (site/index.html)")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_dashboard)
 
     p = sub.add_parser("report", help="render the README results block from results/")
     p.add_argument("--check", action="store_true", help="fail if README.md is out of date")

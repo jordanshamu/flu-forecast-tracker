@@ -170,3 +170,15 @@ def test_download_failure_on_the_final_run_uses_the_newest_valid_pull(workspace)
     out = run_forecast(workspace, clock_at("2026-11-12T01:43:00"), downloader=unreachable)
     assert out["status"] == "forecast" and out["stale_data"] is True
     assert read_meta(workspace)["data_problem"]["kind"] == "download_failed"
+
+
+def test_dashboard_builds_from_fixture_run(tmp_path):
+    from flutrack.dashboard import build
+    from flutrack.paths import Paths
+
+    fixture_run(tmp_path, log=lambda *_: None)
+    page = build(Paths(tmp_path)).read_text()
+    for text in ("Latest live forecast", "Scorecard (live)", "Primary (live)", "Live record", "Data freshness",
+                 "Open alerts", "Backtest (retrospective)", "Table view", 'data-loc="US"'):
+        assert text in page, text
+    assert page.index('data-loc="US"') < page.index('data-loc="01"')  # US first
