@@ -64,9 +64,9 @@ def run(workdir: Path | None = None, log=print) -> dict:
     tmp = Path(workdir or tempfile.mkdtemp(prefix="flutrack-fixture-"))
     paths = make_workspace(tmp)
     steps = {}
-    early = nhsn_server({"mpgq-jmmr": "nhsn_prelim_20261104.csv"})
-    fresh = nhsn_server({"mpgq-jmmr": "nhsn_prelim_20261111.csv"})
-    official = nhsn_server({"ua7e-t2fy": "nhsn_official_20261212.csv"})
+    early = nhsn_server({"mpgq-jmmr": "nhsn_prelim_sim_through_2026-10-31.csv"})
+    fresh = nhsn_server({"mpgq-jmmr": "nhsn_prelim_sim_through_2026-11-07.csv"})
+    official = nhsn_server({"ua7e-t2fy": "nhsn_official_sim_through_2026-12-05.csv"})
 
     steps["wed_1813"] = run_forecast(paths, at("2026-11-11T18:13:00"), downloader=early)["status"]
     steps["wed_2113"] = run_forecast(paths, at("2026-11-11T21:13:00"), downloader=fresh)["status"]

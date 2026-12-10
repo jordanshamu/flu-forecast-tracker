@@ -32,6 +32,6 @@ def clock_at(text: str):
     return lambda: fixed
 
 
-PRELIM_EARLY = nhsn_server({"mpgq-jmmr": "nhsn_prelim_20261104.csv"})
-PRELIM_FRESH = nhsn_server({"mpgq-jmmr": "nhsn_prelim_20261111.csv"})
-OFFICIAL = nhsn_server({"ua7e-t2fy": "nhsn_official_20261212.csv"})
+PRELIM_EARLY = nhsn_server({"mpgq-jmmr": "nhsn_prelim_sim_through_2026-10-31.csv"})
+PRELIM_FRESH = nhsn_server({"mpgq-jmmr": "nhsn_prelim_sim_through_2026-11-07.csv"})
+OFFICIAL = nhsn_server({"ua7e-t2fy": "nhsn_official_sim_through_2026-12-05.csv"})

@@ -29,7 +29,7 @@ VINTAGES = load_hub_vintages(FIXTURES / "hub_time_series.csv.gz", HUB_CFG)
 
 def test_pull_is_saved_unchanged_and_indexed(workspace, pipeline_cfg):
     rec = pull(workspace, "prelim", pipeline_cfg, downloader=PRELIM_FRESH, clock=clock_at("2026-11-11T21:13:00"))
-    raw = (FIXTURES / "nhsn_prelim_20261111.csv").read_bytes()
+    raw = (FIXTURES / "nhsn_prelim_sim_through_2026-11-07.csv").read_bytes()
     assert rec["sha256"] == sha256_bytes(raw)
     assert rec["file"] == "data/snapshots/prelim/20261111T211300Z.csv.gz"
     assert rec["max_weekendingdate"] == "2026-11-07"
@@ -107,7 +107,8 @@ def test_validation_passes_on_real_format(workspace, pipeline_cfg, locations):
     rec, report, _ = pull_and_validate(workspace, "official", pipeline_cfg, locations, clock_at("2026-12-12T15:00:00"),
                                        OFFICIAL)
     assert report.ok, report.failures
-    assert all(r["difference"] == 3 for r in report.national_vs_sum)  # the fixture's made-up Guam count
+    assert all(r["difference"] == 6 for r in report.national_vs_sum)  # the fixture's made-up territory counts
+    assert len(report.profile["jurisdictions"]) == 67
     assert report.hospitals_reporting["week"] == "2026-12-05"
 
 
