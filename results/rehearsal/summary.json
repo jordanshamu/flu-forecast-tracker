@@ -2,231 +2,231 @@
   "entries": {
     "FluSight-baseline": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 223.35849056603774
+        "hi": 223.35849056603774,
+        "lo": 191.8490566037736,
+        "mean": 217.0566037735849
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.18867924528301888
+        "hi": 0.18867924528301888,
+        "lo": 0.07547169811320754,
+        "mean": 0.1660377358490566
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.9716981132075472
+        "hi": 0.9716981132075472,
+        "lo": 0.9245283018867925,
+        "mean": 0.9622641509433962
       },
       "model": "FluSight-baseline",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 139.45303968416735
+        "hi": 139.45303968416735,
+        "lo": 136.20570139458573,
+        "mean": 138.80357202625103
       }
     },
     "FluSight-ensemble": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 52.636792452830186
+        "hi": 93.24528301886792,
+        "lo": 52.636792452830186,
+        "mean": 60.758490566037736
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.7783018867924528
+        "hi": 0.7783018867924528,
+        "lo": 0.5849056603773585,
+        "mean": 0.7396226415094339
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.9952830188679245
+        "hi": 0.9952830188679245,
+        "lo": 0.9811320754716981,
+        "mean": 0.9924528301886792
       },
       "model": "FluSight-ensemble",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 53.00419294503692
+        "hi": 53.320164068908944,
+        "lo": 53.00419294503692,
+        "mean": 53.067387169811326
       }
     },
     "rehearsal:baseline": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 202.9811320754717
+        "hi": 202.9811320754717,
+        "lo": 142.9056603773585,
+        "mean": 190.96603773584906
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.19811320754716982
+        "hi": 0.19811320754716982,
+        "lo": 0.1320754716981132,
+        "mean": 0.18490566037735848
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.9764150943396226
+        "hi": 0.9764150943396226,
+        "lo": 0.9245283018867925,
+        "mean": 0.9660377358490566
       },
       "model": "rehearsal:baseline",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 128.11521825266612
+        "hi": 128.11521825266612,
+        "lo": 101.0358736669401,
+        "mean": 122.69934933552092
       }
     },
     "rehearsal:damped_trend": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 84.86792452830188
+        "hi": 84.86792452830188,
+        "lo": 72.50943396226415,
+        "mean": 82.39622641509433
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.6415094339622641
+        "hi": 0.6415094339622641,
+        "lo": 0.6037735849056604,
+        "mean": 0.6339622641509434
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.9811320754716981
+        "hi": 1.0,
+        "lo": 0.9811320754716981,
+        "mean": 0.9849056603773585
       },
       "model": "rehearsal:damped_trend",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 71.26857456931913
+        "hi": 71.26857456931913,
+        "lo": 46.42765381460214,
+        "mean": 66.30039041837574
       }
     },
     "rehearsal:lgbm_pool": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 151.99528301886792
+        "hi": 151.99528301886792,
+        "lo": 102.77358490566037,
+        "mean": 142.1509433962264
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.5283018867924528
+        "hi": 0.5283018867924528,
+        "lo": 0.5094339622641509,
+        "mean": 0.5245283018867924
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
+        "hi": 0.9811320754716981,
+        "lo": 0.9811320754716981,
         "mean": 0.9811320754716981
       },
       "model": "rehearsal:lgbm_pool",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 91.94605024610335
+        "hi": 91.94605024610335,
+        "lo": 60.372854799015585,
+        "mean": 85.6314111566858
       }
     },
     "rehearsal:qavg": {
       "ae": {
-        "hi": null,
-        "lo": null,
-        "mean": 83.55660377358491
+        "hi": 83.55660377358491,
+        "lo": 79.24528301886792,
+        "mean": 82.69433962264151
       },
       "cov50": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.6933962264150944
+        "hi": 0.6933962264150944,
+        "lo": 0.5471698113207547,
+        "mean": 0.6641509433962264
       },
       "cov95": {
-        "hi": null,
-        "lo": null,
-        "mean": 0.9905660377358491
+        "hi": 1.0,
+        "lo": 0.9905660377358491,
+        "mean": 0.9924528301886792
       },
       "model": "rehearsal:qavg",
-      "n_dates": 1,
-      "n_targets": 212,
+      "n_dates": 2,
+      "n_targets": 265,
       "wis": {
-        "hi": null,
-        "lo": null,
-        "mean": 69.20737678424938
+        "hi": 69.20737678424938,
+        "lo": 50.20453650533224,
+        "mean": 65.40680872846596
       }
     }
   },
   "kind": "rehearsal",
   "latest_truth_week": "2026-11-28",
-  "n_scored_rows": 1272,
+  "n_scored_rows": 1590,
   "relative": {
     "rehearsal:baseline vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
-      "hi": null,
-      "lo": null,
+      "hi": 0.918697925429384,
+      "lo": 0.741788872510122,
       "model": "rehearsal:baseline",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 0.918697925429384
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 0.883978326669544
     },
     "rehearsal:baseline vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
-      "hi": null,
-      "lo": null,
+      "hi": 2.417077048706621,
+      "lo": 1.8948905246496464,
       "model": "rehearsal:baseline",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 2.417077048706621
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 2.3121422756860626
     },
     "rehearsal:damped_trend vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
-      "hi": null,
-      "lo": null,
+      "hi": 0.5110578781984809,
+      "lo": 0.34086424679171085,
       "model": "rehearsal:damped_trend",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 0.5110578781984809
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 0.4776562263529988
     },
     "rehearsal:damped_trend vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
-      "hi": null,
-      "lo": null,
+      "hi": 1.3445837132775815,
+      "lo": 0.8707335137716532,
       "model": "rehearsal:damped_trend",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 1.3445837132775815
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 1.2493622534348616
     },
     "rehearsal:lgbm_pool vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
-      "hi": null,
-      "lo": null,
+      "hi": 0.6593334247452932,
+      "lo": 0.4432476334020439,
       "model": "rehearsal:lgbm_pool",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 0.6593334247452932
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 0.6169251259649923
     },
     "rehearsal:lgbm_pool vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
-      "hi": null,
-      "lo": null,
+      "hi": 1.734693901319231,
+      "lo": 1.1322706119394532,
       "model": "rehearsal:lgbm_pool",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 1.734693901319231
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 1.6136353365706935
     },
     "rehearsal:qavg vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
-      "hi": null,
-      "lo": null,
+      "hi": 0.49627729120132447,
+      "lo": 0.3685935022638334,
       "model": "rehearsal:qavg",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 0.49627729120132447
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 0.4712184835999464
     },
     "rehearsal:qavg vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
-      "hi": null,
-      "lo": null,
+      "hi": 1.3056962655013815,
+      "lo": 0.9415675548269097,
       "model": "rehearsal:qavg",
-      "n_dates": 1,
-      "n_targets": 212,
-      "ratio": 1.3056962655013815
+      "n_dates": 2,
+      "n_targets": 265,
+      "ratio": 1.2325236311177237
     }
   },
-  "truth_file": "data/snapshots/official/20261210T103321Z.csv.gz"
+  "truth_file": "data/snapshots/official/20261210T150321Z.csv.gz"
 }
