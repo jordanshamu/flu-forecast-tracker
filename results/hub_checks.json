@@ -1,0 +1,250 @@
+{
+  "ensemble_h_minus_1_2023_24": {
+    "by_round": [
+      {
+        "median": 1176.6724709512323,
+        "median_equals_reported": false,
+        "reference_date": "2023-10-14",
+        "reported_in_vintage": 1153.0,
+        "width95_over_median": 1.3267279915337795
+      },
+      {
+        "median": 1211.1500497115053,
+        "median_equals_reported": false,
+        "reference_date": "2023-10-21",
+        "reported_in_vintage": 1246.0,
+        "width95_over_median": 1.1525078996879803
+      },
+      {
+        "median": 1363.4243241882325,
+        "median_equals_reported": false,
+        "reference_date": "2023-10-28",
+        "reported_in_vintage": 1474.0,
+        "width95_over_median": 0.79154301478562
+      },
+      {
+        "median": 1613.0,
+        "median_equals_reported": true,
+        "reference_date": "2023-11-04",
+        "reported_in_vintage": 1613.0,
+        "width95_over_median": 0.6168641211228679
+      },
+      {
+        "median": 1884.165,
+        "median_equals_reported": false,
+        "reference_date": "2023-11-11",
+        "reported_in_vintage": 2005.0,
+        "width95_over_median": 0.6588313656181917
+      },
+      {
+        "median": 2566.533,
+        "median_equals_reported": false,
+        "reference_date": "2023-11-18",
+        "reported_in_vintage": 2763.0,
+        "width95_over_median": 0.6027879827029122
+      },
+      {
+        "median": 3321.576,
+        "median_equals_reported": false,
+        "reference_date": "2023-11-25",
+        "reported_in_vintage": 3492.0,
+        "width95_over_median": 0.5581898472291468
+      },
+      {
+        "median": 4114.323,
+        "median_equals_reported": false,
+        "reference_date": "2023-12-02",
+        "reported_in_vintage": 4308.0,
+        "width95_over_median": 0.5109151614980156
+      },
+      {
+        "median": 5581.5,
+        "median_equals_reported": false,
+        "reference_date": "2023-12-09",
+        "reported_in_vintage": 5844.0,
+        "width95_over_median": 0.4285631102750156
+      },
+      {
+        "median": 7099.034,
+        "median_equals_reported": false,
+        "reference_date": "2023-12-16",
+        "reported_in_vintage": 7244.0,
+        "width95_over_median": 0.6113677579231201
+      },
+      {
+        "median": 9491.999999999993,
+        "median_equals_reported": false,
+        "reference_date": "2023-12-23",
+        "reported_in_vintage": 9963.0,
+        "width95_over_median": 0.45426337968815883
+      },
+      {
+        "median": 13813.4424514995,
+        "median_equals_reported": false,
+        "reference_date": "2023-12-30",
+        "reported_in_vintage": 15188.0,
+        "width95_over_median": 0.5316777860252171
+      },
+      {
+        "median": 18761.65961812315,
+        "median_equals_reported": false,
+        "reference_date": "2024-01-06",
+        "reported_in_vintage": 20961.0,
+        "width95_over_median": 0.43182090966928355
+      },
+      {
+        "median": 20492.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-01-13",
+        "reported_in_vintage": 19424.0,
+        "width95_over_median": 0.5573224917040795
+      },
+      {
+        "median": 15580.0,
+        "median_equals_reported": true,
+        "reference_date": "2024-01-20",
+        "reported_in_vintage": 15580.0,
+        "width95_over_median": 0.7774693838254173
+      },
+      {
+        "median": 12584.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-01-27",
+        "reported_in_vintage": 12682.0,
+        "width95_over_median": 0.6254098855689765
+      },
+      {
+        "median": 11776.246,
+        "median_equals_reported": false,
+        "reference_date": "2024-02-03",
+        "reported_in_vintage": 12250.0,
+        "width95_over_median": 0.6297454638770285
+      },
+      {
+        "median": 11040.4215,
+        "median_equals_reported": false,
+        "reference_date": "2024-02-10",
+        "reported_in_vintage": 11258.0,
+        "width95_over_median": 0.5994942086223792
+      },
+      {
+        "median": 10582.865999999995,
+        "median_equals_reported": false,
+        "reference_date": "2024-02-17",
+        "reported_in_vintage": 11076.0,
+        "width95_over_median": 0.5608116481342476
+      },
+      {
+        "median": 10624.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-02-24",
+        "reported_in_vintage": 10660.0,
+        "width95_over_median": 0.47038681237993557
+      },
+      {
+        "median": 9680.499999999998,
+        "median_equals_reported": false,
+        "reference_date": "2024-03-02",
+        "reported_in_vintage": 9870.0,
+        "width95_over_median": 0.678510853201387
+      },
+      {
+        "median": 9858.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-03-09",
+        "reported_in_vintage": 10376.0,
+        "width95_over_median": 0.6375159768715765
+      },
+      {
+        "median": 9065.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-03-16",
+        "reported_in_vintage": 9106.0,
+        "width95_over_median": 0.605642581356867
+      },
+      {
+        "median": 7415.869,
+        "median_equals_reported": false,
+        "reference_date": "2024-03-23",
+        "reported_in_vintage": 7278.0,
+        "width95_over_median": 0.6727319482045866
+      },
+      {
+        "median": 5918.5,
+        "median_equals_reported": false,
+        "reference_date": "2024-03-30",
+        "reported_in_vintage": 5919.0,
+        "width95_over_median": 0.7655228196514013
+      },
+      {
+        "median": 5193.8,
+        "median_equals_reported": false,
+        "reference_date": "2024-04-06",
+        "reported_in_vintage": 5392.0,
+        "width95_over_median": 0.5540338480495977
+      },
+      {
+        "median": 4808.70683589899,
+        "median_equals_reported": false,
+        "reference_date": "2024-04-13",
+        "reported_in_vintage": 4930.0,
+        "width95_over_median": 0.5564905683213106
+      },
+      {
+        "median": 4074.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-04-20",
+        "reported_in_vintage": 4037.0,
+        "width95_over_median": 0.5073159168341336
+      },
+      {
+        "median": 2971.0,
+        "median_equals_reported": false,
+        "reference_date": "2024-04-27",
+        "reported_in_vintage": 2946.0,
+        "width95_over_median": 0.40613530797711167
+      },
+      {
+        "median": 2366.7125,
+        "median_equals_reported": false,
+        "reference_date": "2024-05-04",
+        "reported_in_vintage": 2337.0,
+        "width95_over_median": 0.5035571494214011
+      }
+    ],
+    "median_width95_over_median": 0.6011410956626457,
+    "rounds": 30,
+    "rounds_where_median_equals_reported": 2
+  },
+  "hub_newest_vintage": "2026-12-09",
+  "us_monthly_mean_weekly_admissions_2024": {
+    "2024-01": 15410.0,
+    "2024-02": 11377.0,
+    "2024-03": 7821.0,
+    "2024-04": 3620.0,
+    "2024-05": 907.0,
+    "2024-06": 483.0,
+    "2024-07": 326.0,
+    "2024-08": 271.0,
+    "2024-09": 264.0,
+    "2024-10": 556.0,
+    "2024-11": 2704.0,
+    "2024-12": 15214.0
+  },
+  "vintage_lags": [
+    {
+      "first": "2023-09-23",
+      "lag_days": 0,
+      "last": "2025-07-05",
+      "n": 60,
+      "weekday": "Saturday"
+    },
+    {
+      "first": "2025-07-23",
+      "lag_days": 4,
+      "last": "2026-12-09",
+      "n": 47,
+      "weekday": "Wednesday"
+    }
+  ]
+}
