@@ -1,0 +1,32 @@
+# Alert thresholds. Each condition opens a GitHub issue labelled "alert", or comments on the
+# open issue for the same condition. The reason for each number is next to it.
+
+revision:
+  # A past week is "heavily revised" when its count changes by at least min_change admissions
+  # AND by at least min_fraction of the old count. Both are required: small states often move
+  # by a few admissions (a large fraction of a small number), and large states move by dozens
+  # routinely (a small fraction). Either kind alone is normal back-filling.
+  min_change: 50
+  min_fraction: 0.20
+
+hospital_drop:
+  # Fewer hospitals reporting lowers the count for reasons unrelated to flu, as in the 2024
+  # voluntary period. Compare each jurisdiction's newest week with the median of the
+  # baseline_weeks before it; alert on a fall of at least `fraction`. Jurisdictions with fewer
+  # than min_hospitals reporting before the drop are skipped: one hospital is a large fraction.
+  fraction: 0.20
+  baseline_weeks: 4
+  min_hospitals: 5
+
+rolling_relative_wis:
+  # Primary model's WIS divided by FluSight-baseline's WIS over the last 4 scored reference
+  # dates. Above 1 means doing worse than a flat line, which needs a look.
+  reference_dates: 4
+  threshold: 1.0
+
+coverage95:
+  # Share of targets inside the 95% interval over the last 8 scored target weeks. Below 80%
+  # means the intervals are clearly too narrow; 8 weeks x 53 locations is enough targets that
+  # chance alone rarely gets that low when intervals are calibrated.
+  target_weeks: 8
+  threshold: 0.80
