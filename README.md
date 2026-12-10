@@ -161,8 +161,8 @@ everything runs on the fixtures in `tests/fixtures/`.
   (evidence and the history of this choice in [docs/DESIGN.md](docs/DESIGN.md)). A few
   development rounds at the start of 2023-24 saw a week that real-time forecasters did not yet
   have, and a few rounds had a week less; `results/backtest/timing_sensitivity.json` repeats
-  the selection and the held-out comparison without them. The held-out season does not depend
-  on the release-date assumption.
+  the selection and the held-out comparison without them, and the selection does not change.
+  The held-out season does not depend on the release-date assumption.
 - Counts are revised after release. Live scores stay provisional for 4 weeks; later revisions
   do not change a frozen score.
 - Rehearsal forecasts are a test of the machinery, not real-time forecasts, and are never

@@ -73,7 +73,8 @@ The hub's `as_of` column means two different things:
   rerunning the development seasons after the held-out season was scored, which the protocol
   forbids. Instead, `flutrack timing-sensitivity` repeats the selection rule and the held-out
   comparison with only the "same" rounds (`results/backtest/timing_sensitivity.json`). The
-  held-out season's vintages carry their release dates, so none of its rounds can be "ahead".
+  selection rule picks the same model without those rounds. The held-out season's vintages
+  carry their release dates, so none of its rounds can be "ahead".
 
 ## Population limit
 
