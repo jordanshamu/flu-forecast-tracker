@@ -32,23 +32,37 @@ class Alert:
 
 def forecast_alerts(outcome: dict) -> list[Alert]:
     R, status = outcome["reference_date"], outcome["status"]
-    if status == "validation_failed":
-        return [Alert("validation", "Data validation failed; no forecast made",
-                      f"Snapshot `{outcome.get('snapshot')}` failed:\n\n" +
-                      "\n".join(f"- {f}" for f in outcome["failures"]))]
+    alerts = []
+    problem = outcome.get("data_problem")
+    if status in ("validation_failed", "download_failed"):
+        return [Alert("validation", "Data validation or download failed; no forecast made yet",
+                      f"Snapshot `{outcome.get('snapshot')}`:\n\n" + "\n".join(f"- {f}" for f in outcome["failures"])
+                      + "\n\nLater runs will retry; the last run before the deadline uses the newest valid pull.")]
     if status == "missed_deadline":
         return [Alert(f"missed-{R}", f"No forecast for {R} before the deadline",
-                      "The run reached the 11 PM ET deadline without a committed forecast.")]
-    alerts = []
-    if outcome.get("model_errors"):
-        lines = [f"- {m}: {'; '.join(e)}" for m, e in outcome["model_errors"].items()]
-        alerts.append(Alert(f"format-{R}", f"Model output failed the hub format check for {R}", "\n".join(lines)))
-    if status == "primary_failed_check":
-        return alerts
+                      "The run reached the 11 PM ET deadline without a committed forecast. It cannot be made up.")]
+    if status == "no_valid_data":
+        return [Alert(f"missed-{R}", f"No valid data to forecast {R}", "No pull has ever passed validation.")]
+    if problem and status == "forecast":
+        alerts.append(Alert("validation", f"Final run for {R} used the newest valid pull",
+                            f"This week's pull had a problem ({problem['kind']}):\n\n"
+                            + "\n".join(f"- {f}" for f in problem["failures"])
+                            + "\n\nThe forecast used the newest pull that passed validation (stale_data: true)."))
+    errors = outcome.get("model_errors") or {}
+    if outcome.get("fallback") and status == "forecast":
+        alerts.append(Alert(f"fallback-{R}", f"Primary model failed for {R}; baseline committed as primary",
+                            "meta.json has fallback: true.\n\n"
+                            + "\n".join(f"- {m}: {'; '.join(e)}" for m, e in errors.items())))
+    elif errors:
+        alerts.append(Alert(f"model-errors-{R}", f"Some models failed for {R}",
+                            "\n".join(f"- {m}: {'; '.join(e)}" for m, e in errors.items())))
+    if status == "primary_failed":
+        alerts.append(Alert(f"missed-{R}", f"Primary and baseline both failed for {R}; no forecast",
+                            "\n".join(f"- {m}: {'; '.join(e)}" for m, e in errors.items())))
     if status == "forecast" and outcome.get("stale_data"):
         alerts.append(Alert(f"stale-data-{R}", f"Forecast for {R} made without the newest week",
-                            "The preliminary data for the newest week was not published before the stale cutoff, "
-                            "so the forecast used older data and meta.json has stale_data: true."))
+                            "The forecast used older data than the newest week expected; meta.json has "
+                            "stale_data: true."))
     return alerts
 
 

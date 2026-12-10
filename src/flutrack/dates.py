@@ -33,6 +33,13 @@ def et_time_on_due_date(reference_date: date, hhmm: str) -> datetime:
     return datetime.combine(due_date(reference_date), time(hour, minute), tzinfo=ET)
 
 
+def final_run_time(reference_date: date, hhmm_utc: str) -> datetime:
+    """The last scheduled forecast run: hh:mm UTC on the Thursday after the due Wednesday."""
+    hour, minute = (int(x) for x in hhmm_utc.split(":"))
+    thursday = due_date(reference_date) + timedelta(days=1)
+    return datetime.combine(thursday, time(hour, minute), tzinfo=UTC)
+
+
 def target_end_date(reference_date: date, horizon: int) -> date:
     return reference_date + timedelta(days=7 * horizon)
 

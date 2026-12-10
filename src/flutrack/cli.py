@@ -61,7 +61,7 @@ def cmd_forecast(args) -> int:
     alerts = []
     if args.mode == "live":
         alerts = monitor.forecast_alerts(outcome) + _revision_alerts(paths, "prelim", load_config(paths, "monitoring"))
-    failed = {"validation_failed", "missed_deadline", "primary_failed_check"}
+    failed = {"validation_failed", "download_failed", "missed_deadline", "primary_failed", "no_valid_data"}
     return _finish(paths, outcome, alerts, "forecast", args.sync_issues, failed)
 
 

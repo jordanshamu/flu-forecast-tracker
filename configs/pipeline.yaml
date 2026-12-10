@@ -20,6 +20,11 @@ schedule:
   # Runs before this time (ET, on the due Wednesday) wait for new data. Runs after it forecast
   # from whatever data exists and set stale_data if the new week is missing.
   stale_cutoff_et: "19:30"
+  # The last scheduled run (the last cron line in forecast.yml, Thursday UTC). If the data fails
+  # validation or cannot be downloaded, earlier runs stop and alert; this run instead forecasts
+  # from the newest pull that passed validation and sets stale_data. A test keeps it in step
+  # with the workflow.
+  final_run_utc: "01:43"
 
 horizons: [0, 1, 2, 3]    # -1 is optional in the hub and never scored, so it is not produced
 

@@ -48,6 +48,7 @@ def collect(paths: Paths, kind: str) -> pd.DataFrame:
                 wide["version"] = f["version"]
                 wide["role"] = role
                 wide["entry"] = "primary" if role == "primary" else f"{role}:{f['model']}"
+                wide["fallback"] = bool(meta.get("fallback")) and f["role"] == "primary"
                 frames.append(wide)
     if not frames:
         return pd.DataFrame()

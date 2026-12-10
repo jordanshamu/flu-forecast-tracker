@@ -11,6 +11,13 @@ One call = one scheduled run. It decides, in order:
    the primary model to forecasts/<date>/, the others to shadow/<date>/, plus meta.json.
    Files are opened in "x" mode, so nothing existing can be overwritten.
 
+Fallbacks (configs/pipeline.yaml and docs/DESIGN.md):
+- If the primary model crashes or fails the format check, the baseline's forecast is committed
+  as the week's primary with fallback: true in meta.json, and an alert is opened.
+- If the data fails validation (or cannot be downloaded), the run stops and alerts, except the
+  last scheduled run, which forecasts from the newest pull that passed validation and sets
+  stale_data. Nothing is ever written after the deadline: a missed week stays missed.
+
 Rehearsal mode writes everything to rehearsals/<date>/ instead and skips step 1. A rehearsal
 uses data pulled now, cut off at reference_date - 7, so it is not a true real-time forecast and
 is never scored with the live record.
@@ -23,15 +30,17 @@ from datetime import date
 import pandas as pd
 
 from .config import canonical_hash, load_config, sha256_file
-from .dates import deadline, et_time_on_due_date, newest_week_expected, reference_date_for
+from .dates import deadline, et_time_on_due_date, final_run_time, newest_week_expected, reference_date_for
 from .fetch import download
 from .hubformat import check_forecast, file_name, to_hub_frame, write_forecast
 from .locations import NATIONAL, load_locations, population
-from .models import run_models
+from .models import quantile_average, run_models
 from .models.common import weekly_matrix
 from .paths import Paths
 from .pulls import pull_and_validate
-from .snapshots import as_of, utc_timestamp
+from .snapshots import as_of, latest_record, usable_records, utc_timestamp
+
+FALLBACK_MODEL = "baseline"
 
 
 def run_info_from_env() -> dict:
@@ -72,47 +81,74 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     if mode == "live" and started >= deadline(R):
         return outcome | {"status": "missed_deadline"}
 
-    record, report, changes = pull_and_validate(paths, "prelim", pipeline_cfg, locations, clock, downloader)
-    outcome |= {"snapshot": record["file"], "revised_weeks": 0 if changes is None else int(len(changes))}
-    if not report.ok:
-        return outcome | {"status": "validation_failed", "failures": report.failures}
+    # The last scheduled run (Thursday 01:43 UTC) is the last chance before the deadline.
+    final_run = mode == "live" and started >= final_run_time(R, schedule["final_run_utc"])
+    record, data_problem = None, None
+    try:
+        record, report, changes = pull_and_validate(paths, "prelim", pipeline_cfg, locations, clock, downloader)
+        outcome |= {"snapshot": record["file"], "revised_weeks": 0 if changes is None else int(len(changes))}
+        if not report.ok:
+            data_problem = {"kind": "validation_failed", "snapshot": record["file"], "failures": report.failures}
+    except RuntimeError as error:  # the download failed after its retries
+        data_problem = {"kind": "download_failed", "failures": [str(error)]}
+    if data_problem:
+        outcome["data_problem"] = data_problem
+        if not final_run:  # stop and alert; a later run tries again
+            return outcome | {"status": data_problem["kind"], "failures": data_problem["failures"]}
 
-    data_time = utc_timestamp(record["pulled_at"])
+    # Data as known now, from pulls that passed validation only (a failed pull is never used).
+    data_time = utc_timestamp(record["pulled_at"]) if record else utc_timestamp(clock())
+    usable = usable_records(paths)
+    used = [r for r in (latest_record(usable, data_time, ds) for ds in ("prelim", "official")) if r]
+    if not used:
+        return outcome | {"status": "no_valid_data"}
     history = as_of(paths, data_time, locations)
     newest = pd.Timestamp(newest_week_expected(R))
     us_weeks = history.loc[(history["location"] == NATIONAL) & history["value"].notna(), "week"]
-    fresh = bool(len(us_weeks)) and us_weeks.max() >= newest
+    fresh = data_problem is None and bool(len(us_weeks)) and us_weeks.max() >= newest
     if mode == "rehearsal":
         history = history[history["week"] <= newest]
         us_weeks = us_weeks[us_weeks <= newest]
-    elif not fresh and started < et_time_on_due_date(R, schedule["stale_cutoff_et"]):
+    elif not fresh and data_problem is None and started < et_time_on_due_date(R, schedule["stale_cutoff_et"]):
         return outcome | {"status": "waiting", "latest_week": str(us_weeks.max().date())}
 
     matrix = weekly_matrix(history, models_cfg["training"])
     primary = models_cfg["primary"]
-    names = [primary] + list(models_cfg["shadow"])
+    configured = list(dict.fromkeys([primary, *models_cfg["shadow"]]))
     pop = population(locations)
-    outputs = run_models(names, models_cfg, matrix, R, pipeline_cfg["horizons"], pop)
+    # The baseline always runs: it is the fallback if the primary model fails.
+    outputs, model_errors = run_each(list(dict.fromkeys([*configured, FALLBACK_MODEL])), models_cfg, matrix, R,
+                                     pipeline_cfg["horizons"], pop)
 
     if mode == "live" and clock() >= deadline(R):  # the models took us past the deadline
         return outcome | {"status": "missed_deadline"}
 
     # Build and check every file before writing any, so a format problem cannot leave half a round.
-    # A shadow model that fails the check is skipped (and reported); a failing primary stops the run.
-    planned, model_errors = [], {}
+    frames = {}
     for name, wide in outputs.items():
-        role = "primary" if name == primary else "shadow"
-        folder = (paths.live if role == "primary" else paths.shadow) if mode == "live" else paths.rehearsals
-        path = folder / R.isoformat() / file_name(R, pipeline_cfg["team"], name)
         frame = to_hub_frame(R, wide)
-        errors = check_forecast(frame, R, pop, pipeline_cfg["popn_frac_max"], name=path.name)
+        errors = check_forecast(frame, R, pop, pipeline_cfg["popn_frac_max"],
+                                name=file_name(R, pipeline_cfg["team"], name))
         if errors:
             model_errors[name] = errors[:5]
-            continue
-        planned.append((name, wide, role, path, frame))
-    outcome["model_errors"] = model_errors
-    if primary in model_errors:
-        return outcome | {"status": "primary_failed_check"}
+        else:
+            frames[name] = (wide, frame)
+    fallback = primary not in frames
+    forecast_model = FALLBACK_MODEL if fallback else primary
+    outcome |= {"model_errors": model_errors, "fallback": fallback}
+    if forecast_model not in frames:
+        return outcome | {"status": "primary_failed"}
+
+    planned = []
+    for name, (wide, frame) in frames.items():
+        if name == forecast_model:
+            role = "primary"
+        elif name in configured and name != primary:
+            role = "shadow"
+        else:
+            continue  # the baseline when it only ran as the fallback
+        folder = (paths.live if role == "primary" else paths.shadow) if mode == "live" else paths.rehearsals
+        planned.append((name, wide, role, folder / R.isoformat() / file_name(R, pipeline_cfg["team"], name), frame))
 
     files = []
     for name, wide, role, path, frame in planned:
@@ -130,11 +166,15 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
         "stale_data": not fresh,
         "newest_week_expected": str(newest.date()),
         "newest_week_in_data": str(us_weeks.max().date()) if len(us_weeks) else None,
-        "data_snapshot": {"file": record["file"], "sha256": record["sha256"], "pulled_at": record["pulled_at"]},
+        "data_snapshots": [{"file": r["file"], "sha256": r["sha256"], "pulled_at": r["pulled_at"]} for r in used],
+        "data_problem": data_problem,
         "primary_model": primary,
+        "forecast_model": forecast_model,
+        "fallback": fallback,
+        "fallback_reason": model_errors.get(primary) if fallback else None,
         "models_config_hash": canonical_hash(models_cfg),
         "files": files,
-        "models_failing_format_check": model_errors,
+        "model_errors": model_errors,
         "github_run": run_info or {},
     }
     if mode == "rehearsal":
@@ -144,6 +184,27 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     if mode == "live" and any(f["role"] == "shadow" for f in files):
         _write_meta(paths.shadow / R.isoformat() / "meta.json", meta)
     return outcome | {"status": "forecast", "stale_data": not fresh, "files": [f["file"] for f in files]}
+
+
+def run_each(names: list[str], models_cfg: dict, matrix, R: date, horizons: list[int], pop: dict):
+    """Run models one at a time, so one crashing does not stop the others. Returns (outputs, errors)."""
+    outputs, errors = {}, {}
+    members = models_cfg["models"]["qavg"]["members"]
+    singles = [n for n in names if n != "qavg"]
+    if "qavg" in names:
+        singles += [m for m in members if m not in singles]
+    for name in singles:
+        try:
+            outputs[name] = run_models([name], models_cfg, matrix, R, horizons, pop)[name]
+        except Exception as error:  # noqa: BLE001 - any crash is recorded and alerted, never hidden
+            errors[name] = [f"crashed: {type(error).__name__}: {error}"]
+    if "qavg" in names:
+        missing = [m for m in members if m not in outputs]
+        if missing:
+            errors["qavg"] = [f"member models failed: {missing}"]
+        else:
+            outputs["qavg"] = quantile_average([outputs[m] for m in members])
+    return {n: outputs[n] for n in names if n in outputs}, errors
 
 
 def _write_meta(path, meta: dict) -> None:

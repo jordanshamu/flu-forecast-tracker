@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from conftest import OFFICIAL, PRELIM_EARLY, PRELIM_FRESH, clock_at
+from flutrack.config import load_config
 from flutrack.fixture import flusight_server, nhsn_server
 from flutrack.fixture import run as fixture_run
 from flutrack.hubformat import QUANTILES
@@ -14,7 +15,7 @@ from flutrack.live import run_forecast
 from flutrack.score_job import run_scoring, score_all
 
 R = date(2026, 11, 14)
-PRELIM_DEC = nhsn_server({"mpgq-jmmr": "nhsn_official_20261212.csv"})  # a later pull, through 2026-12-05
+PRELIM_DEC = nhsn_server({"mpgq-jmmr": "nhsn_official_sim_through_2026-12-05.csv"})  # a later pull, through 2026-12-05
 
 
 def test_full_offline_cycle(tmp_path):
@@ -37,7 +38,8 @@ def test_exactly_one_primary_and_files_in_separate_folders(workspace):
     out = run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH,
                        run_info={"run_id": "123", "run_url": "https://example/run/123"})
     assert out["status"] == "forecast"
-    assert [p.name for p in (workspace.live / "2026-11-14").glob("*.csv")] == ["2026-11-14-JShamukiga-baseline.csv"]
+    primary = load_config(workspace, "models")["primary"]
+    assert [p.name for p in (workspace.live / "2026-11-14").glob("*.csv")] == [f"2026-11-14-JShamukiga-{primary}.csv"]
     assert len(list((workspace.shadow / "2026-11-14").glob("*.csv"))) == 3
     meta = json.loads((workspace.live / "2026-11-14" / "meta.json").read_text())
     assert meta["github_run"]["run_id"] == "123" and meta["stale_data"] is False
@@ -85,3 +87,86 @@ def test_frozen_scores_are_kept():
     assert later["wis"].item() == pytest.approx(2.0) and later["truth_file"].item() == "a"
     provisional = score_all(forecasts, truth_a, "a", pd.Timestamp("2026-12-01", tz="UTC"), None, 28)
     assert provisional["status"].item() == "provisional"
+
+
+# ---------------------------------------------------------------- fallback rules
+
+
+def set_primary(workspace, name):
+    import yaml
+
+    path = workspace.configs / "models.yaml"
+    cfg = yaml.safe_load(path.read_text())
+    cfg["primary"] = name
+    cfg["shadow"] = [m for m in ("baseline", "damped_trend", "lgbm_pool", "qavg") if m != name]
+    path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+
+
+def read_meta(workspace):
+    return json.loads((workspace.live / "2026-11-14" / "meta.json").read_text())
+
+
+def test_primary_crash_commits_the_baseline_as_fallback(workspace, monkeypatch):
+    import flutrack.models.lgbm_pool as lgbm_pool
+    from flutrack.monitor import forecast_alerts
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    set_primary(workspace, "lgbm_pool")
+    monkeypatch.setattr(lgbm_pool, "forecast", crash)
+    out = run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH)
+    assert out["status"] == "forecast" and out["fallback"] is True
+    assert [p.name for p in (workspace.live / "2026-11-14").glob("*.csv")] == ["2026-11-14-JShamukiga-baseline.csv"]
+    meta = read_meta(workspace)
+    assert meta["fallback"] is True and meta["primary_model"] == "lgbm_pool" and meta["forecast_model"] == "baseline"
+    assert "crashed: RuntimeError: boom" in meta["fallback_reason"][0]
+    shadow = sorted(p.name for p in (workspace.shadow / "2026-11-14").glob("*.csv"))
+    assert shadow == ["2026-11-14-JShamukiga-damped_trend.csv"]  # qavg needs lgbm_pool; baseline is primary
+    assert "fallback-2026-11-14" in {a.key for a in forecast_alerts(out)}
+
+
+def test_primary_format_failure_commits_the_baseline_as_fallback(workspace, monkeypatch):
+    import flutrack.models.damped_trend as damped_trend
+
+    real = damped_trend.forecast
+
+    def too_big(*args, **kwargs):
+        wide = real(*args, **kwargs)
+        wide[0.99] = 1e9
+        return wide
+
+    set_primary(workspace, "damped_trend")
+    monkeypatch.setattr(damped_trend, "forecast", too_big)
+    out = run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH)
+    assert out["status"] == "forecast" and out["fallback"] is True
+    assert any("population" in e for e in read_meta(workspace)["fallback_reason"])
+
+
+def broken_pull(url):
+    return PRELIM_FRESH(url).replace(b"totalconfflunewadmhosprep", b"hospitals")  # a renamed column
+
+
+def test_bad_data_stops_runs_until_the_final_one(workspace):
+    assert run_forecast(workspace, clock_at("2026-11-11T18:13:00"), downloader=PRELIM_EARLY)["status"] == "waiting"
+    assert run_forecast(workspace, clock_at("2026-11-12T00:43:00"), downloader=broken_pull)["status"] == \
+        "validation_failed"
+    assert not (workspace.live / "2026-11-14").exists()
+    out = run_forecast(workspace, clock_at("2026-11-12T01:43:00"), downloader=broken_pull)  # the last scheduled run
+    assert out["status"] == "forecast" and out["stale_data"] is True
+    meta = read_meta(workspace)
+    assert meta["data_problem"]["kind"] == "validation_failed"
+    assert [s["file"] for s in meta["data_snapshots"]] == ["data/snapshots/prelim/20261111T181300Z.csv.gz"]
+    assert meta["newest_week_in_data"] == "2026-10-31"
+
+
+def test_download_failure_on_the_final_run_uses_the_newest_valid_pull(workspace):
+    def unreachable(url):
+        raise RuntimeError("download failed after 3 attempts")
+
+    run_forecast(workspace, clock_at("2026-11-11T18:13:00"), downloader=PRELIM_EARLY)
+    assert run_forecast(workspace, clock_at("2026-11-11T22:43:00"), downloader=unreachable)["status"] == \
+        "download_failed"
+    out = run_forecast(workspace, clock_at("2026-11-12T01:43:00"), downloader=unreachable)
+    assert out["status"] == "forecast" and out["stale_data"] is True
+    assert read_meta(workspace)["data_problem"]["kind"] == "download_failed"

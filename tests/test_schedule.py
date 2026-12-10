@@ -44,3 +44,12 @@ def test_runs_fit_the_window_in_winter_and_summer():
         # at least two runs come after the stale cutoff, so a forecast is made even without new data
         assert sum(t >= cutoff for t in times) >= 2
         assert times[-1] <= datetime(wed.year, wed.month, wed.day, tzinfo=UTC) + timedelta(hours=25, minutes=45)
+
+
+def test_final_run_setting_is_the_last_cron_line():
+    from flutrack.config import load_config
+    from flutrack.paths import Paths
+
+    last = cron_times(date(2026, 12, 16))[-1]
+    setting = load_config(Paths(), "pipeline")["schedule"]["final_run_utc"]
+    assert last.weekday() == 3 and last.strftime("%H:%M") == setting
