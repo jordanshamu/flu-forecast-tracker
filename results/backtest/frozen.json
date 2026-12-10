@@ -1,7 +1,8 @@
 {
-  "files_sha256": "3345127f6cd6eab1b54cdb616cb0aeaa1b1991eabe6b0dea8d204ccb3fe19421",
-  "frozen_at": "2026-12-10T08:52:21.774020+00:00",
-  "git_commit": "1e257ff52d1be3fbc0c1319de2b6082136fef017",
+  "files_sha256": "6024389b0c7b94c03686021409aef4d651f103e786b6146a477abc2cc3bce337",
+  "frozen_at": "2026-12-10T10:23:15.464062+00:00",
+  "git_commit": "35638bcd5ddf9b9f513b1e4ad5c7b645b1bf558e",
+  "hub_vintages_sha256": "ea135e405d32c1ca8e09b592ed895bb1976469da9460aa6e03dcdff813507b15",
   "models_sha256": "8af59a85dc6965cda19566959ca7fde28823e1ceaf4eb711fc58ec3959b40f9b",
   "selected": "qavg"
 }
