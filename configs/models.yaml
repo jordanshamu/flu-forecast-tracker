@@ -1,0 +1,45 @@
+# Model settings. The live job refits every model each week with these exact settings.
+# Any change here is a new model version: log it in CHANGELOG.md with the reason, run it in
+# shadow for at least 4 scored weeks, and promote it only if its relative WIS over those weeks
+# is lower than the primary's (see docs/MODELS.md, "Versions and promotion").
+
+primary: baseline        # chosen by the backtest rule before the first live forecast; see CHANGELOG.md
+shadow: [damped_trend, lgbm_pool, qavg]
+
+models:
+  baseline:
+    version: 1
+    n_samples: 20000
+    seed: 2026
+  damped_trend:
+    version: 1
+    slope_weeks: 2
+    damping: 0.75
+    error_window_weeks: 104
+    min_origin_count: 10   # past weeks with fewer admissions are not used for the spread
+    min_errors: 30
+  lgbm_pool:
+    version: 1
+    steps: [1, 2, 3, 4, 5]   # weeks past the last observation; 5 covers a stale week
+    params:
+      n_estimators: 200
+      learning_rate: 0.05
+      num_leaves: 15
+      min_child_samples: 50
+      subsample: 0.8
+      subsample_freq: 1
+      colsample_bytree: 0.9
+      random_state: 2026
+      n_jobs: 4
+      deterministic: true
+      force_row_wise: true
+  qavg:
+    version: 1
+    members: [damped_trend, lgbm_pool]
+
+training:
+  first_week: 2022-02-05   # mandatory reporting of flu admissions began in February 2022
+  exclude:
+    # Voluntary reporting, May 1 to Nov 1, 2024: far fewer hospitals reported, so counts fell
+    # for reasons unrelated to flu. Weeks ending 2024-05-04 through 2024-11-02 are set to missing.
+    - [2024-05-04, 2024-11-02]
