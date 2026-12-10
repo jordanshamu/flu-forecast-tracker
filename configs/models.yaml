@@ -3,8 +3,8 @@
 # shadow for at least 4 scored weeks, and promote it only if its relative WIS over those weeks
 # is lower than the primary's (see docs/MODELS.md, "Versions and promotion").
 
-primary: baseline        # chosen by the backtest rule before the first live forecast; see CHANGELOG.md
-shadow: [damped_trend, lgbm_pool, qavg]
+primary: qavg            # chosen by the backtest selection rule on 2026-12-10; see CHANGELOG.md
+shadow: [baseline, damped_trend, lgbm_pool]
 
 models:
   baseline:
