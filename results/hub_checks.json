@@ -216,6 +216,24 @@
     "rounds": 30,
     "rounds_where_median_equals_reported": 2
   },
+  "flusight_baseline_last_value": {
+    "2023-24 week R-14": {
+      "share_equal": 0.1013,
+      "targets": 1590
+    },
+    "2023-24 week R-7": {
+      "share_equal": 0.8943,
+      "targets": 1590
+    },
+    "2024-25 week R-14": {
+      "share_equal": 0.0232,
+      "targets": 1166
+    },
+    "2024-25 week R-7": {
+      "share_equal": 1.0,
+      "targets": 1272
+    }
+  },
   "hub_newest_vintage": "2026-12-09",
   "us_monthly_mean_weekly_admissions_2024": {
     "2024-01": 15410.0,
