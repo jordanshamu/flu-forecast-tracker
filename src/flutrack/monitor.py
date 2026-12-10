@@ -41,6 +41,10 @@ def forecast_alerts(outcome: dict) -> list[Alert]:
     if status == "missed_deadline":
         return [Alert(f"missed-{R}", f"No forecast for {R} before the deadline",
                       "The run reached the 11 PM ET deadline without a committed forecast. It cannot be made up.")]
+    if status == "incomplete_round":
+        return [Alert(f"incomplete-{R}", f"Round {R} has files but no meta.json",
+                      "An earlier run stopped part way. Runs will not write into that folder; look at it by hand "
+                      "before the deadline.")]
     if status == "no_valid_data":
         return [Alert(f"missed-{R}", f"No valid data to forecast {R}", "No pull has ever passed validation.")]
     if problem and status == "forecast":
@@ -99,20 +103,26 @@ def revision_alerts(changes: pd.DataFrame | None, cfg: dict) -> list[Alert]:
 
 
 def hospital_drop_alerts(snapshot: pd.DataFrame, cfg: dict) -> list[Alert]:
-    """snapshot: tidy data from one pull (with the hospitals column)."""
+    """snapshot: tidy data from one pull (with the hospitals column).
+
+    The newest week of every pull is incomplete (hospitals report late), so the drop is judged
+    on the second-newest week, against the median of the baseline_weeks before it, and must
+    also hold in the newest week.
+    """
     c = cfg["hospital_drop"]
     states = snapshot[snapshot["location"] != NATIONAL].pivot(index="week", columns="location", values="hospitals")
-    if len(states) < c["baseline_weeks"] + 1:
+    if len(states) < c["baseline_weeks"] + 2:
         return []
-    newest = states.iloc[-1]
-    before = states.iloc[-1 - c["baseline_weeks"]:-1].median()
-    drop = 1 - newest / before
-    flagged = drop[(before >= c["min_hospitals"]) & (drop >= c["fraction"])]
+    newest, judged = states.iloc[-1], states.iloc[-2]
+    before = states.iloc[-2 - c["baseline_weeks"]:-2].median()
+    drop_judged, drop_newest = 1 - judged / before, 1 - newest / before
+    flagged = drop_judged[(before >= c["min_hospitals"]) & (drop_judged >= c["fraction"])
+                          & (drop_newest >= c["fraction"])]
     if flagged.empty:
         return []
-    week = states.index[-1].date()
-    lines = [f"- {loc}: {before[loc]:.0f} -> {newest[loc]:.0f} hospitals ({drop[loc]:.0%} fewer)" for loc in
-             flagged.index]
+    week = states.index[-2].date()
+    lines = [f"- {loc}: {before[loc]:.0f} -> {judged[loc]:.0f} hospitals ({drop_judged[loc]:.0%} fewer), "
+             f"{newest[loc]:.0f} in the newest week" for loc in flagged.index]
     return [Alert(f"hospital-drop-{week}", f"Reporting hospitals dropped sharply in week {week}", "\n".join(lines))]
 
 

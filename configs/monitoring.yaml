@@ -11,9 +11,11 @@ revision:
 
 hospital_drop:
   # Fewer hospitals reporting lowers the count for reasons unrelated to flu, as in the 2024
-  # voluntary period. Compare each jurisdiction's newest week with the median of the
-  # baseline_weeks before it; alert on a fall of at least `fraction`. Jurisdictions with fewer
-  # than min_hospitals reporting before the drop are skipped: one hospital is a large fraction.
+  # voluntary period. The newest week of every pull is incomplete because hospitals report late
+  # (the first real alert, week 2026-11-28, was mostly that), so the check judges the
+  # second-newest week against the median of the baseline_weeks before it, and alerts on a fall
+  # of at least `fraction` that also holds in the newest week. Jurisdictions with fewer than
+  # min_hospitals reporting before the drop are skipped: one hospital is a large fraction.
   fraction: 0.20
   baseline_weeks: 4
   min_hospitals: 5

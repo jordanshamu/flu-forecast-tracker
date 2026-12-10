@@ -62,11 +62,15 @@ def test_alert_conditions():
     alerts = revision_alerts(changes, cfg)
     assert len(alerts) == 1 and "06 week" in alerts[0].body and "01 week" not in alerts[0].body
 
-    weeks = pd.date_range("2026-11-07", periods=5, freq="7D")
-    snap = pd.DataFrame({"location": ["01"] * 5 + ["02"] * 5, "week": list(weeks) * 2,
-                         "hospitals": [100, 100, 100, 100, 70, 4, 4, 4, 4, 1], "value": 1.0})
+    weeks = pd.date_range("2026-10-31", periods=6, freq="7D")
+    snap = pd.DataFrame({"location": ["01"] * 6 + ["02"] * 6 + ["04"] * 6, "week": list(weeks) * 3,
+                         "hospitals": [100, 100, 100, 100, 70, 72,  # dropped and stayed down: alert
+                                       4, 4, 4, 4, 1, 1,             # too few hospitals to judge
+                                       50, 50, 50, 50, 49, 30],      # only the incomplete newest week
+                         "value": 1.0})
     drop = hospital_drop_alerts(snap, cfg)
-    assert len(drop) == 1 and "01: 100 -> 70" in drop[0].body and "02:" not in drop[0].body
+    assert len(drop) == 1 and "01: 100 -> 70" in drop[0].body
+    assert "02:" not in drop[0].body and "04:" not in drop[0].body
 
     summary = {"rolling_relative_wis": {"ratio": 1.2, "n_dates": 4, "n_targets": 800},
                "coverage95_recent": {"value": 0.7, "n_targets": 400, "weeks": ["2027-01-02", "2027-02-20"]}}
