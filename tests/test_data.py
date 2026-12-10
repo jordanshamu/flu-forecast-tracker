@@ -176,3 +176,34 @@ def test_hub_checks_runs_on_a_small_hub(tmp_path, workspace):
     lags = {(r["weekday"], r["lag_days"]) for r in out["vintage_lags"]}
     assert lags == {("Saturday", 0), ("Wednesday", 4)}
     assert (workspace.results / "hub_checks.json").exists()
+
+
+def test_backtest_path_on_a_mini_hub(tmp_path, workspace):
+    """Runs one backtest round end to end on fixture data (US, AZ, PR; round 2026-11-14)."""
+    import gzip
+    import shutil
+
+    from flutrack.backtest import run_rounds, select, summarize
+
+    hub = tmp_path / "hub"
+    for model in ("FluSight-ensemble", "FluSight-baseline"):
+        (hub / "model-output" / model).mkdir(parents=True)
+        with gzip.open(FIXTURES / "flusight" / f"{model}_2026-11-14.csv.gz") as src, \
+                open(hub / "model-output" / model / f"2026-11-14-{model}.csv", "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    (hub / "target-data").mkdir()
+    with gzip.open(FIXTURES / "hub_time_series.csv.gz") as src, \
+            open(hub / "target-data" / "time-series.csv", "wb") as dst:
+        shutil.copyfileobj(src, dst)
+    cfg = {"truth_vintage": "2026-12-09", "reference_dates_from": "model-output/FluSight-ensemble",
+           "horizons": [0, 1, 2, 3], "models": ["baseline", "damped_trend", "lgbm_pool", "qavg"],
+           "seasons": {"development": ["2026-27"]},
+           "selection": {"comparator": "FluSight-baseline", "statistic": "mean of per-season relative WIS",
+                         "eligible": ["baseline", "damped_trend", "lgbm_pool", "qavg"]}}
+    scores = run_rounds(workspace, hub, cfg, ["2026-27"], log=lambda *_: None)
+    assert set(scores["entry"]) == {"baseline", "damped_trend", "lgbm_pool", "qavg", "FluSight-ensemble",
+                                    "FluSight-baseline"}
+    ours = scores[scores["entry"] == "lgbm_pool"]
+    assert set(ours["location"]) == {"US", "04", "72"} and set(ours["horizon"]) == {0, 1, 2, 3}
+    choice = select(summarize(scores, cfg), cfg)
+    assert choice["selected"] in cfg["selection"]["eligible"]

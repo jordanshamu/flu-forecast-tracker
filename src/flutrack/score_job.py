@@ -25,7 +25,7 @@ from .locations import load_locations
 from .paths import Paths
 from .pulls import pull_and_validate
 from .scoring import score_wide
-from .snapshots import latest_record, snapshot_long, snapshot_records, utc_timestamp
+from .snapshots import latest_record, snapshot_long, usable_records, utc_timestamp
 
 SCORED_HORIZONS = (0, 1, 2, 3)
 ENSEMBLE, BASELINE = flusight.MODELS
@@ -125,7 +125,7 @@ def run_scoring(paths: Paths, clock, downloader=download, flusight_downloader=do
         if not report.ok:
             return outcome | {"status": "validation_failed", "failures": report.failures}
 
-    truth_record = latest_record(snapshot_records(paths, "official"))
+    truth_record = latest_record(usable_records(paths, "official"))
     if truth_record is None:
         return outcome | {"status": "no_official_data"}
     truth = snapshot_long(paths, truth_record, locations)
