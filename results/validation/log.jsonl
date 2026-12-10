@@ -2,3 +2,4 @@
 {"dataset": "official", "failures": [], "file": "data/snapshots/official/20261210T083859Z.csv.gz", "n_warnings": 8, "ok": true, "pulled_at": "2026-12-10T08:38:59Z"}
 {"dataset": "prelim", "failures": [], "file": "data/snapshots/prelim/20261210T090448Z.csv.gz", "n_warnings": 9, "ok": true, "pulled_at": "2026-12-10T09:04:48Z"}
 {"dataset": "prelim", "failures": [], "file": "data/snapshots/prelim/20261210T090656Z.csv.gz", "n_warnings": 9, "ok": true, "pulled_at": "2026-12-10T09:06:56Z"}
+{"dataset": "official", "failures": [], "file": "data/snapshots/official/20261210T090806Z.csv.gz", "n_warnings": 8, "ok": true, "pulled_at": "2026-12-10T09:08:06Z"}
