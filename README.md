@@ -14,7 +14,7 @@ comparable with FluSight's. Nothing here is submitted to FluSight.
 
 ```mermaid
 flowchart TD
-    W1[Wednesday: NHSN preliminary release] --> F[forecast.yml, several runs 12:13 to 20:43 ET]
+    W1[Wednesday: NHSN preliminary release] --> F[forecast.yml, runs from about noon to 9 PM ET]
     F --> P[pull data, save snapshot, validate]
     P -->|validation fails| A[alert issue, no forecast]
     P -->|new week not in, before 19:30 ET| R[wait for the next run]
@@ -39,16 +39,20 @@ flowchart TD
 A git commit date is written by whoever makes the commit and can be set to anything, so it
 proves nothing. The record that counts is GitHub's own: each forecast's `meta.json` names the
 Actions run that made it (run ID, link, and the start time taken from GitHub's API). That run's
-page shows when GitHub started it and which commit it pushed, and its log prints the SHA-256 of
-every forecast file it wrote. GitHub keeps step logs for the repository's retention period
-(90 days by default), so the hashes in the log can be checked within that window.
+page shows when GitHub started it; its log prints the SHA-256 of every forecast file it wrote
+and the commit it pushed; and the repository's Activity page lists each push with GitHub's own
+timestamp. Step logs are kept only for the repository's log retention period, so the hashes in
+a log can be checked within that window.
 
 Also enforced in code and tests:
-- No live forecast is written after the 11 PM ET deadline.
-- One primary forecast per week: a run stops if one exists, and files are created in a mode
-  that cannot overwrite.
-- A test fails if any commit in the history changed, deleted or renamed a file in
-  `forecasts/` or `shadow/`.
+- No live forecast is written within 10 minutes of the 11 PM ET deadline, so the push lands
+  before it, and a live run only ever forecasts the round that is open.
+- One primary forecast per week: a run stops if one exists; files are written to a staging
+  folder and moved into place in one step, so a round is complete or absent; nothing is ever
+  opened in a mode that could overwrite.
+- A committed forecast is only ever added: the commit step refuses any change, deletion or
+  rename under `forecasts/`, `shadow/` or `rehearsals/`; a test checks the whole history; and
+  scoring refuses a file whose SHA-256 differs from the one recorded when it was made.
 
 ## Results
 
@@ -140,7 +144,7 @@ Python 3.12.
 make install     # exact versions from requirements.txt
 make check       # lint, tests, the whole weekly cycle on fixtures (offline), README check
 flutrack check-file forecasts/<date>/<file>.csv   # hub format check for one file
-make backtest-dev   # needs ~400 MB: a sparse copy of the FluSight hub
+make backtest-dev   # downloads a sparse copy of the FluSight hub first
 ```
 
 Live data comes in only through GitHub Actions (`forecast.yml`, `score.yml`); locally,
@@ -153,9 +157,12 @@ everything runs on the fixtures in `tests/fixtures/`.
   were designed after those seasons happened.
 - Before July 2025 the hub's archive does not record exact release dates. The backtest assumes
   each of those vintages was released on the Wednesday after its newest week, the hub's
-  weekly update day; FluSight-baseline's real-time forecasts match that (evidence and the
-  history of this choice in [docs/DESIGN.md](docs/DESIGN.md)). The held-out season does not
-  depend on this assumption.
+  weekly update day; FluSight-baseline's real-time forecasts match that in most rounds
+  (evidence and the history of this choice in [docs/DESIGN.md](docs/DESIGN.md)). A few
+  development rounds at the start of 2023-24 saw a week that real-time forecasters did not yet
+  have, and a few rounds had a week less; `results/backtest/timing_sensitivity.json` repeats
+  the selection and the held-out comparison without them. The held-out season does not depend
+  on the release-date assumption.
 - Counts are revised after release. Live scores stay provisional for 4 weeks; later revisions
   do not change a frozen score.
 - Rehearsal forecasts are a test of the machinery, not real-time forecasts, and are never

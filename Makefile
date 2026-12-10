@@ -9,7 +9,7 @@ lint:
 test:
 	pytest
 
-fixture:  ## the whole weekly cycle offline on the test fixtures (~20 s)
+fixture:  ## the whole weekly cycle offline on the test fixtures
 	flutrack fixture-run
 
 report:   ## rewrite the README results block from results/
@@ -18,7 +18,7 @@ report:   ## rewrite the README results block from results/
 check: lint test fixture  ## what CI runs
 	flutrack report --check
 
-hub:      ## shallow, sparse copy of the FluSight hub for the backtest (~400 MB)
+hub:      ## shallow, sparse copy of the FluSight hub for the backtest
 	git clone --depth 1 --filter=blob:none --sparse https://github.com/cdcepi/FluSight-forecast-hub hub
 	git -C hub sparse-checkout set target-data model-output/FluSight-ensemble model-output/FluSight-baseline
 

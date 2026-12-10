@@ -64,10 +64,16 @@ The hub's `as_of` column means two different things:
   median need not equal a known value. The FluSight-baseline check is direct, so the rule was
   changed to Wednesday L + 4 before the held-out season was scored, and the development
   backtest was rerun (logged with the reason in `results/backtest/RERUN_LOG.jsonl`).
-- Remaining risk: if some vintage was in fact posted later on a Wednesday than the 11 PM ET
-  deadline, a backtest forecast could see one week too early. The FluSight-baseline match rate
-  (`share_equal` in `results/hub_checks.json`) bounds how often that could matter. The held-out
-  season (2025-26) is not affected: its vintages carry their release dates.
+- Where the rule and real time disagree: `backtest_data_timing` in `results/hub_checks.json`
+  compares, round by round, the newest week the backtest used with the week FluSight-baseline's
+  real-time median came from. A few rounds at the start of the 2023-24 season are "ahead": the
+  vintage was apparently not yet available to forecasters that Wednesday, so the backtest saw
+  one week more than they did. Some rounds are "behind": the hub has no vintage for that
+  Wednesday, so the backtest used the week before. Neither can be corrected now without
+  rerunning the development seasons after the held-out season was scored, which the protocol
+  forbids. Instead, `flutrack timing-sensitivity` repeats the selection rule and the held-out
+  comparison with only the "same" rounds (`results/backtest/timing_sensitivity.json`). The
+  held-out season's vintages carry their release dates, so none of its rounds can be "ahead".
 
 ## Population limit
 
@@ -106,6 +112,20 @@ See `docs/MODELS.md` for the math. Why these three candidates:
 - FluSight's forecasts were made in real time; ours are made now from archived vintages. Using
   only data available at the time removes the most direct advantage of hindsight, but the
   model designs were still chosen later.
+- What else the backtest could see, stated plainly:
+  - The model code and settings were written before any score was computed, but during
+    development the test fixtures held real counts from August 2025 on, which includes the
+    held-out season. One setting was changed after looking at fixture forecasts: the damped
+    trend's `min_origin_count` (its upper quantiles were absurd). That was a fix for broken
+    tails, not tuning for a score; no score on 2025-26 data was computed before the held-out
+    run.
+  - Populations come from the hub's current `locations.csv` for every season. They only set
+    the scale of a feature and the format limit, but they are newer than the early rounds.
+  - Code changed after the held-out run (the fixes from the review below), including files
+    whose hashes were frozen. The held-out results are tied to the commit recorded in
+    `results/backtest/RERUN_LOG.jsonl`. The later changes are to how our own pulls are used, to
+    the format check and to the live job; none touches the hub-vintage, model or scoring code
+    the backtest runs.
 
 ## Scoring
 
@@ -126,12 +146,28 @@ See `docs/MODELS.md` for the math. Why these three candidates:
   data exists and records `stale_data: true`. In winter the last run is at 20:43 ET, in summer
   21:43 ET, both well before 11 PM ET. A test checks every cron time against the deadline in
   both seasons.
-- No live forecast is written after the deadline (checked at the start and again before
-  writing).
-- Exactly one primary forecast per reference date: a run stops if `forecasts/<date>/meta.json`
-  exists, runs are serialized by a concurrency group, files are opened in exclusive-create
-  mode, and a test fails if any commit in history modified, deleted or renamed a file under
-  `forecasts/` or `shadow/`.
+- No live forecast is written within `write_margin_minutes` (10) of the deadline, checked at
+  the start, after the models run, and just before the files are moved into place. A live run
+  only forecasts the round that is open; any other reference date is refused (other dates are
+  rehearsals), and a reference date must be a Saturday.
+- Exactly one primary forecast per reference date:
+  - every job first moves to the newest `main`, because a queued or re-run job checks out the
+    commit from when it was triggered and could miss a forecast pushed since;
+  - a run stops if `forecasts/<date>/meta.json` exists, and stops with an alert if the folder
+    exists without it (an earlier run stopped part way);
+  - files are written to a staging folder in `build/` and each folder is moved into place
+    with one rename, which fails if the folder exists; files are opened in exclusive-create
+    mode; runs are serialized by a concurrency group;
+  - the commit step refuses any change, deletion or rename of a committed file under
+    `forecasts/`, `shadow/` or `rehearsals/` (CI does not run on pushes made by workflows, so
+    the history test alone would only catch it later); a test checks the whole history;
+  - scoring refuses a forecast whose SHA-256 differs from the one in its `meta.json`, or whose
+    `meta.json` mode does not match the folder.
+- Append-only logs (`index.jsonl`, the validation and alert logs, `revisions.csv`,
+  `RERUN_LOG.jsonl`) use git's union merge, so two runs pushing at about the same time keep
+  both runs' lines instead of failing on a conflict.
+- Every pull is indexed, including one that cannot be parsed; a pull counts as usable only
+  once its validation has passed. Revisions are measured against the last usable pull.
 - Live, shadow, rehearsal and backtest forecasts live in separate folders (`forecasts/`,
   `shadow/`, `rehearsals/`, `results/backtest/`), and scoring reads each set separately into
   `results/live/`, `results/rehearsal/` and `results/backtest/`.
