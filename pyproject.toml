@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flutrack"
+version = "0.1.0"
+description = "Weekly flu hospitalization forecasts in FluSight format, committed before the data exists and scored when it arrives."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Jordan Shamukiga" }]
+dependencies = [
+    "pandas>=3.0",
+    "numpy>=2.0",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.3",
+    "pyyaml>=6.0",
+    "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.6"]
+
+[project.scripts]
+flutrack = "flutrack.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff.lint.isort]
+known-first-party = ["flutrack", "conftest"]
