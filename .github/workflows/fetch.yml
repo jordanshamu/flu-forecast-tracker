@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+      - name: Start from the newest main (a queued or re-run job may have checked out an older commit)
+        run: git fetch -q --depth=1 origin main && git checkout -q -B main origin/main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"

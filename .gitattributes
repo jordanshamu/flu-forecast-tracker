@@ -1,0 +1,7 @@
+# Append-only logs: when two workflow runs push at about the same time, keep both runs' lines
+# instead of stopping on a merge conflict (the rebase in commit-and-push.sh uses this).
+data/snapshots/index.jsonl merge=union
+data/revisions/revisions.csv merge=union
+results/validation/log.jsonl merge=union
+results/alerts/log.jsonl merge=union
+results/backtest/RERUN_LOG.jsonl merge=union

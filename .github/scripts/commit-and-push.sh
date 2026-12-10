@@ -14,6 +14,14 @@ if git diff --cached --quiet; then
   echo "nothing to commit"
   exit 0
 fi
+# A committed forecast is only ever added, never changed, deleted or renamed. CI checks the
+# whole history, but CI does not run on pushes made by workflows, so check here too.
+changed=$(git diff --cached --name-status --diff-filter=MDR -- forecasts shadow rehearsals)
+if [ -n "$changed" ]; then
+  echo "refusing to commit: these committed forecast files would change:" >&2
+  echo "$changed" >&2
+  exit 1
+fi
 git commit -q -m "$message"
 for attempt in 1 2 3; do
   if git pull --rebase -q origin main && git push -q origin HEAD:main; then

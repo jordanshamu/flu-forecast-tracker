@@ -29,6 +29,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: Start from the newest main (a queued or re-run job may have checked out an older commit)
+        run: git fetch -q origin main && git checkout -q -B main origin/main
       - name: Check out the FluSight hub (target data and the two FluSight models only)
         uses: actions/checkout@v6
         with:
@@ -47,6 +49,9 @@ jobs:
         run: pip install -r requirements.txt && pip install --no-deps -e .
       - name: Checks on the hub archive (results/hub_checks.json)
         run: flutrack hub-checks --hub hub
+      - name: Backtest results without rounds whose data timing differs from real time
+        if: inputs.stage == 'checks'
+        run: flutrack timing-sensitivity
       - name: Backtest
         if: inputs.stage != 'checks'
         env:
