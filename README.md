@@ -72,7 +72,16 @@ them.
 
 Selection rule (mean of per-season relative WIS vs FluSight-baseline): **qavg**.
 
-The held-out season has not been run yet.
+**Held-out season: 2025-26** (truth: hub vintage 2026-12-09; 95% bootstrap intervals over rounds in brackets)
+
+| Model | Mean WIS | Relative WIS vs FluSight-baseline | Relative WIS vs FluSight-ensemble | 50% coverage | 95% coverage | Targets | Rounds |
+|---|---|---|---|---|---|---|---|
+| baseline | 177.0 (104.7 to 260.2) | 1.01 (1.00 to 1.02) | 1.54 (1.36 to 1.73) | 41% (29% to 55%) | 86% (78% to 94%) | 5,936 | 28 |
+| damped_trend | 204.6 (96.1 to 338.3) | 1.17 (0.73 to 1.78) | 1.78 (1.19 to 2.44) | 37% (31% to 42%) | 81% (75% to 85%) | 5,936 | 28 |
+| lgbm_pool | 94.0 (57.3 to 133.6) | 0.54 (0.46 to 0.65) | 0.82 (0.70 to 0.98) | 36% (32% to 39%) | 85% (82% to 88%) | 5,936 | 28 |
+| qavg | 140.7 (75.9 to 219.1) | 0.80 (0.59 to 1.10) | 1.22 (0.95 to 1.53) | 38% (34% to 42%) | 85% (81% to 89%) | 5,936 | 28 |
+| FluSight-ensemble | 115.2 (67.0 to 170.1) | n/a | n/a | 52% (44% to 61%) | 90% (84% to 95%) | 5,936 | 28 |
+| FluSight-baseline | 174.9 (103.7 to 256.6) | n/a | n/a | 43% (31% to 56%) | 86% (78% to 94%) | 5,936 | 28 |
 
 ### Live record since Dec 16, 2026
 
