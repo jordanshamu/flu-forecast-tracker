@@ -95,9 +95,9 @@ Four models, all refit every week (details in [docs/MODELS.md](docs/MODELS.md)):
 - **lgbm_pool**: LightGBM quantile models trained on all locations together, on log changes.
 - **qavg**: the average of damped_trend's and lgbm_pool's quantiles.
 
-The primary model is chosen by a rule fixed before any scoring (lowest average relative WIS
-against FluSight-baseline over the 2023-24 and 2024-25 seasons); 2025-26 is held out and run
-once. After that, a changed model runs in shadow for at least 4 scored weeks and replaces the
+The primary model was chosen by a rule fixed before any scoring (lowest average relative WIS
+against FluSight-baseline over the 2023-24 and 2024-25 seasons): qavg, on 2026-12-10. 2025-26
+is held out and run once. After that, a changed model runs in shadow for at least 4 scored weeks and replaces the
 primary only if its relative WIS over those weeks is lower. Every version is logged in
 [CHANGELOG.md](CHANGELOG.md) and each promotion is tagged.
 
@@ -105,6 +105,15 @@ Scores: WIS (weighted interval score), absolute error of the median, and 50% and
 interval coverage. Relative WIS is a model's mean WIS divided by the comparator's on exactly the
 same targets, with bootstrap intervals over forecast dates. Live scores are provisional until
 the target week plus 28 days, then frozen.
+
+## Fallbacks
+
+- If the primary model crashes or fails the format check, the baseline's forecast is committed
+  as that week's primary, marked `fallback: true` in `meta.json` (and on the dashboard), and an
+  alert is opened.
+- If the data fails validation, runs stop and alert. Only the last scheduled run (01:43 UTC
+  Thursday) forecasts from the newest pull that passed validation, flagged `stale_data`.
+- Nothing is written after the deadline, so a missed week stays missed.
 
 ## Monitoring
 
@@ -133,9 +142,11 @@ everything runs on the fixtures in `tests/fixtures/`.
 - One forecaster, and a short live record: early intervals are wide.
 - The backtest is retrospective. It uses only data available at each deadline, but the models
   were designed after those seasons happened.
-- Before July 2025 the hub's archive does not record exact release dates; the rule used and the
-  evidence for it are in [docs/DESIGN.md](docs/DESIGN.md). If it is off, the backtest is
-  handicapped by a week, not helped.
+- Before July 2025 the hub's archive does not record exact release dates. The backtest assumes
+  each of those vintages was released on the Friday after its newest week (evidence in
+  [docs/DESIGN.md](docs/DESIGN.md)). If real-time forecasters had data sooner, this handicaps
+  our development-season forecasts by a week compared with FluSight's; it cannot let a
+  forecast see data released after its deadline.
 - Counts are revised after release. Live scores stay provisional for 4 weeks; later revisions
   do not change a frozen score.
 - Rehearsal forecasts are a test of the machinery, not real-time forecasts, and are never

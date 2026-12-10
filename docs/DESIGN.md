@@ -50,15 +50,23 @@ The hub's `as_of` column means two different things:
 - Up to 2025-07-05, it is a Saturday, and the vintage holds data through that same Saturday,
   so it cannot have been released on that date. The hub README calls it the release's
   reference date. Was the vintage labeled L available on Wednesday L + 4 (the next round's due
-  date)? The 2023-24 FluSight-ensemble forecasts say no: their horizon -1 (week L) intervals
-  are wide and their medians do not equal the reported values, which would not happen if week
-  L had been published. So a Saturday label L is treated as released on Friday L + 6, the
-  official release day. For a Wednesday forecast this means data through 11 days before.
-- Both observations are recomputed by `flutrack hub-checks` in the backtest workflow and saved
-  in `results/hub_checks.json` (`vintage_lags`, `ensemble_h_minus_1_2023_24`).
+  date)? The 2023-24 FluSight-ensemble forecasts suggest not: their horizon -1 (week L)
+  intervals are wide and their medians rarely equal the reported values, which would not be
+  the case if week L had been published. So a Saturday label L is treated as released on
+  Friday L + 6, the official release day. For a Wednesday forecast this means data through 11
+  days before.
+- These observations are recomputed by `flutrack hub-checks` in the backtest workflow and saved
+  in `results/hub_checks.json` (`vintage_lags`, `ensemble_h_minus_1_2023_24`). The same file's
+  `flusight_baseline_last_value` shows which week FluSight-baseline's flat median (its last
+  observed value) matches in each development season.
 
-If 2024-25 forecasters in fact had one more week than this, our backtest for that season is
-handicapped by a week. That can only make our results look worse, never leak information.
+This is an assumption, and it can only work against us. If real-time forecasters had data
+sooner than Friday L + 6, our development-season forecasts see a week less than theirs did, so
+our backtest is handicapped by a week compared with FluSight's real-time forecasts. It cannot
+let a forecast see data released after its deadline. The first development run hints that the
+handicap is real: our flat baseline's median differs from FluSight-baseline's on most targets
+(results/backtest/dev/scores.csv), although both use the last observed value. The held-out
+season (2025-26) is not affected: its vintages carry their release dates.
 
 ## Population limit
 
@@ -89,7 +97,8 @@ See `docs/MODELS.md` for the math. Why these three candidates:
 - For each round: train only on `as_of(round deadline)`, forecast, score against one fixed
   final vintage (as_of label 2026-12-09).
 - Selection rule, committed in `configs/backtest.yaml` before any model was scored: lowest
-  average over the two development seasons of relative WIS against FluSight-baseline.
+  average over the two development seasons of relative WIS against FluSight-baseline. Applied
+  on 2026-12-10 (see `CHANGELOG.md`).
 - The dev run writes `results/backtest/frozen.json` with SHA-256 hashes of the model code and
   settings. The held-out run refuses to start if they changed, and both runs are logged in
   `results/backtest/RERUN_LOG.jsonl`. A dev rerun is refused once the held-out season is scored.
@@ -125,6 +134,18 @@ See `docs/MODELS.md` for the math. Why these three candidates:
 - Live, shadow, rehearsal and backtest forecasts live in separate folders (`forecasts/`,
   `shadow/`, `rehearsals/`, `results/backtest/`), and scoring reads each set separately into
   `results/live/`, `results/rehearsal/` and `results/backtest/`.
+- Fallbacks, decided before the first live forecast:
+  - If the primary model crashes or fails the format check, the baseline's forecast is
+    committed as that week's primary forecast, with `fallback: true` and the reason in
+    `meta.json`; an alert is opened and the dashboard marks the week. The baseline always runs
+    for this reason, even when it is not configured as a shadow model.
+  - If the data fails validation or cannot be downloaded, the run stops and alerts and a later
+    run tries again. The exception is the last scheduled run (`final_run_utc`, 01:43 UTC
+    Thursday, the last cron line; a test keeps them in step): it forecasts from the newest pull
+    that passed validation and sets `stale_data`. A pull that failed validation is kept but
+    never used.
+  - Nothing is written after the deadline, by any path. A missed week stays missed.
+  - Any other model that crashes or fails the check is skipped for that week and reported.
 - Pushes made with the workflow token do not start other workflows, so each job builds what it
   needs itself.
 - Automated commits are made as `github-actions[bot]`, so they are easy to tell apart from
