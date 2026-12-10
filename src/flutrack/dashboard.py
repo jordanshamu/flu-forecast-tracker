@@ -303,7 +303,7 @@ def freshness(paths: Paths) -> str:
         ok = read_json(latest)["ok"] if latest.exists() else None
         state = _badge("good", "passed") if ok else _badge("critical", "failed") if ok is False else ""
         rows.append(f"<tr><td>{dataset}</td><td>{esc(r['pulled_at'].replace('T', ' '))}</td>"
-                    f"<td>{esc(r['max_weekendingdate'])}</td><td>{r['rows']:,}</td><td>{state}</td></tr>")
+                    f"<td>{esc(r['max_weekendingdate'])}</td><td>{r['rows'] or 0:,}</td><td>{state}</td></tr>")
     if not rows:
         return "<p class='muted'>No data pulled yet.</p>"
     return ("<table><tr><th>Dataset</th><th>Newest pull (UTC)</th><th>Newest week</th><th>Rows</th>"

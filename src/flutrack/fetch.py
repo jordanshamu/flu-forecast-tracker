@@ -62,18 +62,22 @@ def save_snapshot(paths: Paths, dataset: str, dataset_id: str, url: str, raw: by
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "xb") as fh:  # "x" fails if the file exists
         fh.write(gzip.compress(raw, mtime=0))
-    frame = parse_nhsn_csv(raw)
-    weeks = frame["weekendingdate"].str[:10] if "weekendingdate" in frame else pd.Series(dtype=str)
     record = {
         "dataset": dataset,
         "dataset_id": dataset_id,
         "file": rel,
         "pulled_at": pulled_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "sha256": sha256_bytes(raw),
-        "rows": int(len(frame)),
-        "max_weekendingdate": weeks.max() if len(weeks) else None,
+        "rows": None,
+        "max_weekendingdate": None,
         "url": url,
     }
+    try:  # every pull is indexed, even one that cannot be parsed; validation then fails it
+        frame = parse_nhsn_csv(raw)
+        weeks = frame["weekendingdate"].str[:10] if "weekendingdate" in frame else pd.Series(dtype=str)
+        record |= {"rows": int(len(frame)), "max_weekendingdate": weeks.max() if len(weeks) else None}
+    except (ValueError, pd.errors.ParserError) as error:  # EmptyDataError is a ValueError
+        record["parse_error"] = f"{type(error).__name__}: {error}"
     append_jsonl(paths.snapshot_index, record)
     return record
 

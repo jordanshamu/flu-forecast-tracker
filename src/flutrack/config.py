@@ -53,8 +53,11 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def write_json(path: Path, obj) -> None:
+    """Write through a temporary file, so a crash never leaves a half-written file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, sort_keys=True, default=str) + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, sort_keys=True, default=str) + "\n")
+    tmp.replace(path)
 
 
 def read_json(path: Path):

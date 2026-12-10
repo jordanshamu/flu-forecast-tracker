@@ -77,22 +77,24 @@ def snapshot_long(paths: Paths, record: dict, locations: pd.DataFrame) -> pd.Dat
     return nhsn_to_long(read_raw_snapshot(paths, record), locations, record["pulled_at"])
 
 
-def failed_snapshot_files(paths: Paths) -> set[str]:
-    """Pulls that failed validation (results/validation/log.jsonl). They are kept, never used."""
-    return {r["file"] for r in read_jsonl(paths.results / "validation" / "log.jsonl") if not r["ok"]}
+def passed_validation(paths: Paths) -> set[str]:
+    """Pulls whose validation passed (results/validation/log.jsonl)."""
+    return {r["file"] for r in read_jsonl(paths.results / "validation" / "log.jsonl") if r["ok"]}
 
 
 def usable_records(paths: Paths, dataset: str | None = None) -> list[dict]:
-    failed = failed_snapshot_files(paths)
-    return [r for r in snapshot_records(paths, dataset) if r["file"] not in failed]
+    """Pulls that passed validation. A pull that failed, or that was never checked (for example
+    because a run stopped between saving and checking it), is kept but never used."""
+    passed = passed_validation(paths)
+    return [r for r in snapshot_records(paths, dataset) if r["file"] in passed]
 
 
 def as_of_snapshots(paths: Paths, when, locations: pd.DataFrame) -> pd.DataFrame | None:
     """Newest value of every location-week among our pulls made at or before `when`.
 
     Only the newest pull of each dataset matters, because every pull is a full time series.
-    Where the preliminary and official pulls overlap, the more recent pull wins. Pulls that
-    failed validation are skipped.
+    Where the preliminary and official pulls overlap, the more recent pull wins. Only pulls
+    that passed validation are used.
     """
     records = usable_records(paths)
     frames = []

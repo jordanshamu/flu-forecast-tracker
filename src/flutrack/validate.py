@@ -1,8 +1,8 @@
 """Checks run on every pull. A failure stops the job and raises an alert; it never falls back silently.
 
 Failures: wrong columns, a pull that may be cut off, dates that are not Saturdays or are in the
-future, an expected jurisdiction missing, a negative count, or a missing count for a jurisdiction
-whose hospitals reported that week.
+future, duplicate jurisdiction-week rows, an expected jurisdiction missing, a negative count, or
+a missing count for a jurisdiction whose hospitals reported that week.
 Warnings (recorded, not fatal): the national row differs from the sum of the 52 locations, or a
 jurisdiction has no count and no reporting hospitals.
 """
@@ -74,6 +74,9 @@ def validate_pull(raw: pd.DataFrame, record: dict, locations: pd.DataFrame, pipe
 
     frame = pd.DataFrame({"jurisdiction": raw["jurisdiction"], "week": weeks, "value": value,
                           "hospitals": hospitals})
+    duplicates = int(frame.duplicated(["jurisdiction", "week"]).sum())
+    if duplicates:  # a repeated state-week would be counted twice in the national total
+        report.failures.append(f"{duplicates} duplicate jurisdiction-week rows")
     window_weeks = sorted(frame["week"].unique())[-pipeline_cfg["validation"]["window_weeks"]:]
     recent = frame[frame["week"].isin(window_weeks)]
 
