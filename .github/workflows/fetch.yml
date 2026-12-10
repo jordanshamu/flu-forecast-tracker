@@ -1,0 +1,30 @@
+name: Fetch
+
+# Run by hand: pull and validate both NHSN datasets without forecasting, and keep the pulls.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast   # shares the forecast group so it never races a forecast run
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install --no-deps -e .
+      - name: Pull and validate preliminary and official data
+        run: flutrack fetch --dataset prelim official
+      - name: Commit and push
+        if: always()
+        run: .github/scripts/commit-and-push.sh "Fetch run ${{ github.run_id }}" data results

@@ -65,6 +65,37 @@ def cmd_forecast(args) -> int:
     return _finish(paths, outcome, alerts, "forecast", args.sync_issues, failed)
 
 
+def cmd_fetch(args) -> int:
+    """Pull and validate datasets without forecasting; prints what came back."""
+    import os
+
+    from .locations import load_locations
+    from .pulls import pull_and_validate
+
+    paths = Paths()
+    _clear_build(paths)
+    cfg = load_config(paths, "pipeline")
+    locations = load_locations(paths)
+    out = {"status": "fetched", "datasets": {}}
+    for dataset in args.dataset:
+        record, report, changes = pull_and_validate(paths, dataset, cfg, locations, utc_now)
+        out["datasets"][dataset] = {
+            "file": record["file"], "sha256": record["sha256"], "ok": report.ok, "failures": report.failures,
+            "n_warnings": len(report.warnings), "warnings_first_5": report.warnings[:5],
+            "profile": report.profile, "national_vs_sum_newest_4": report.national_vs_sum[-4:],
+            "revised_location_weeks": None if changes is None else int(len(changes)),
+        }
+        if not report.ok:
+            out["status"] = "validation_failed"
+    write_json(paths.root / "build" / "fetch_outcome.json", out)
+    print(json.dumps(out, indent=2, default=str))
+    summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_file:
+        with open(summary_file, "a") as fh:
+            fh.write("```json\n" + json.dumps(out, indent=2, default=str) + "\n```\n")
+    return 1 if out["status"] != "fetched" else 0
+
+
 def cmd_score(args) -> int:
     from . import monitor
     from .locations import load_locations
@@ -179,6 +210,10 @@ def main(argv=None) -> int:
     p.add_argument("--now", help="pretend the current time is this ISO time (testing only)")
     p.add_argument("--sync-issues", action="store_true", help="open or update GitHub alert issues")
     p.set_defaults(func=cmd_forecast)
+
+    p = sub.add_parser("fetch", help="pull and validate NHSN data without forecasting")
+    p.add_argument("--dataset", nargs="+", choices=["prelim", "official"], default=["prelim", "official"])
+    p.set_defaults(func=cmd_fetch)
 
     p = sub.add_parser("score", help="Saturday: pull official data, score, summarize")
     p.add_argument("--no-pull", action="store_true", help="score against the newest saved official pull")

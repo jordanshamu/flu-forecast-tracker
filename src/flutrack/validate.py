@@ -23,6 +23,7 @@ class ValidationReport:
     warnings: list[str] = field(default_factory=list)
     national_vs_sum: list[dict] = field(default_factory=list)
     hospitals_reporting: dict = field(default_factory=dict)
+    profile: dict = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -38,6 +39,15 @@ def validate_pull(raw: pd.DataFrame, record: dict, locations: pd.DataFrame, pipe
                   now) -> ValidationReport:
     nhsn = pipeline_cfg["nhsn"]
     report = ValidationReport(dataset=record["dataset"], file=record["file"])
+
+    report.profile = {"columns": list(raw.columns), "rows": int(len(raw))}
+    if "jurisdiction" in raw:
+        report.profile["jurisdictions"] = sorted(raw["jurisdiction"].dropna().unique().tolist())
+    if "weekendingdate" in raw:
+        dates = raw["weekendingdate"].str[:10]
+        report.profile |= {"first_week": dates.min(), "latest_week": dates.max(), "n_weeks": int(dates.nunique()),
+                           "rows_latest_week": int((dates == dates.max()).sum()),
+                           "example_raw_row": raw.iloc[-1].to_dict()}
 
     expected = list(nhsn["columns"])
     if sorted(raw.columns) != sorted(expected):
@@ -69,6 +79,8 @@ def validate_pull(raw: pd.DataFrame, record: dict, locations: pd.DataFrame, pipe
 
     fips = abbreviation_to_fips(locations)
     expected_codes = sorted(fips) + [nhsn["national_jurisdiction"]]
+    report.profile["not_flusight_locations"] = [j for j in report.profile.get("jurisdictions", [])
+                                                if j not in expected_codes]
     for week in window_weeks:
         present = set(recent.loc[recent["week"] == week, "jurisdiction"])
         missing = [code for code in expected_codes if code not in present]
