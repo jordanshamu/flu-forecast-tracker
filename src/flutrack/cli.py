@@ -61,7 +61,8 @@ def cmd_forecast(args) -> int:
     alerts = []
     if args.mode == "live":
         alerts = monitor.forecast_alerts(outcome) + _revision_alerts(paths, "prelim", load_config(paths, "monitoring"))
-    failed = {"validation_failed", "download_failed", "missed_deadline", "primary_failed", "no_valid_data"}
+    failed = {"validation_failed", "download_failed", "missed_deadline", "primary_failed", "no_valid_data",
+              "incomplete_round", "refused"}
     return _finish(paths, outcome, alerts, "forecast", args.sync_issues, failed)
 
 
@@ -100,7 +101,7 @@ def cmd_score(args) -> int:
     from . import monitor
     from .locations import load_locations
     from .score_job import run_scoring
-    from .snapshots import latest_record, snapshot_long, snapshot_records
+    from .snapshots import latest_record, snapshot_long, usable_records
 
     paths = Paths()
     _clear_build(paths)
@@ -110,7 +111,7 @@ def cmd_score(args) -> int:
     alerts = monitor.scoring_alerts(outcome)
     if outcome["status"] == "scored":
         alerts += monitor.stale_official_alert(outcome["latest_truth_week"], clock())
-        record = latest_record(snapshot_records(paths, "official"))
+        record = latest_record(usable_records(paths, "official"))
         alerts += monitor.hospital_drop_alerts(snapshot_long(paths, record, load_locations(paths)), cfg)
         summary_path = paths.results / "live" / "summary.json"
         if summary_path.exists():
@@ -157,6 +158,15 @@ def cmd_dashboard(args) -> int:
     from .dashboard import build
 
     print(build(Paths(), Path(args.out) if args.out else None))
+    return 0
+
+
+def cmd_timing_sensitivity(args) -> int:
+    from .sensitivity import run
+
+    out = run(Paths())
+    print(json.dumps({k: out[k] for k in ("excluded_rounds",)} | {
+        "selection_without_them": out.get("dev", {}).get("selection", {}).get("selected")}, indent=2))
     return 0
 
 
@@ -246,6 +256,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("dashboard", help="build the static dashboard (site/index.html)")
     p.add_argument("--out")
     p.set_defaults(func=cmd_dashboard)
+
+    p = sub.add_parser("timing-sensitivity", help="backtest results without rounds whose data timing differs")
+    p.set_defaults(func=cmd_timing_sensitivity)
 
     p = sub.add_parser("report", help="render the README results block from results/")
     p.add_argument("--check", action="store_true", help="fail if README.md is out of date")

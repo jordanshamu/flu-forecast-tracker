@@ -9,7 +9,10 @@ One call = one scheduled run. It decides, in order:
    stale_data in meta.json.
 5. Fit every model on the data as known now, check each file against the hub rules, and write:
    the primary model to forecasts/<date>/, the others to shadow/<date>/, plus meta.json.
-   Files are opened in "x" mode, so nothing existing can be overwritten.
+   Files are written to a staging folder first and each folder is moved into place with one
+   rename, so a round folder is complete or absent; a folder without meta.json stops the run.
+   Files are opened in "x" mode and renames fail on an existing folder, so nothing existing can
+   be overwritten. No live forecast is written within write_margin_minutes of the deadline.
 
 Fallbacks (configs/pipeline.yaml and docs/DESIGN.md):
 - If the primary model crashes or fails the format check, the baseline's forecast is committed
@@ -66,8 +69,13 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     models_cfg = load_config(paths, "models")
     locations = load_locations(paths)
     started = clock()
-    R = reference_date or reference_date_for(started)
+    current = reference_date_for(started)
+    R = reference_date or current
     outcome = {"reference_date": R.isoformat(), "mode": mode, "started_at": utc_timestamp(started).isoformat()}
+    if R.weekday() != 5:
+        return outcome | {"status": "refused", "reason": f"reference_date {R} is not a Saturday"}
+    if mode == "live" and R != current:  # a live forecast is only ever for the round that is open now
+        return outcome | {"status": "refused", "reason": f"the open round is {current}; other dates are rehearsals"}
 
     schedule = pipeline_cfg["schedule"]
     if mode == "live":
@@ -76,9 +84,14 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
         if not first <= R <= last:
             return outcome | {"status": "off_season"}
     home = paths.live if mode == "live" else paths.rehearsals
-    if (home / R.isoformat() / "meta.json").exists():
+    round_dir = home / R.isoformat()
+    if (round_dir / "meta.json").exists():
         return outcome | {"status": "already_done"}
-    if mode == "live" and started >= deadline(R):
+    if round_dir.exists():  # files without meta.json: an earlier run stopped part way; never write into it
+        return outcome | {"status": "incomplete_round"}
+    # Files must be written early enough that the push, GitHub's record of them, lands before 11 PM ET.
+    last_write = deadline(R) - pd.Timedelta(minutes=schedule["write_margin_minutes"])
+    if mode == "live" and started >= last_write:
         return outcome | {"status": "missed_deadline"}
 
     # The last scheduled run (Thursday 01:43 UTC) is the last chance before the deadline.
@@ -89,8 +102,8 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
         outcome |= {"snapshot": record["file"], "revised_weeks": 0 if changes is None else int(len(changes))}
         if not report.ok:
             data_problem = {"kind": "validation_failed", "snapshot": record["file"], "failures": report.failures}
-    except RuntimeError as error:  # the download failed after its retries
-        data_problem = {"kind": "download_failed", "failures": [str(error)]}
+    except (RuntimeError, OSError) as error:  # the download failed after its retries, or the URL is gone (404)
+        data_problem = {"kind": "download_failed", "failures": [f"{type(error).__name__}: {error}"]}
     if data_problem:
         outcome["data_problem"] = data_problem
         if not final_run:  # stop and alert; a later run tries again
@@ -120,7 +133,7 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     outputs, model_errors = run_each(list(dict.fromkeys([*configured, FALLBACK_MODEL])), models_cfg, matrix, R,
                                      pipeline_cfg["horizons"], pop)
 
-    if mode == "live" and clock() >= deadline(R):  # the models took us past the deadline
+    if mode == "live" and clock() >= last_write:  # the models took us too close to the deadline
         return outcome | {"status": "missed_deadline"}
 
     # Build and check every file before writing any, so a format problem cannot leave half a round.
@@ -139,7 +152,12 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     if forecast_model not in frames:
         return outcome | {"status": "primary_failed"}
 
-    planned = []
+    # Everything is first written to a staging folder (build/ is not committed), then each folder
+    # is moved into place with a single rename, so a round folder is either complete or absent.
+    staging = paths.root / "build" / "staging" / f"{mode}-{R.isoformat()}-{utc_timestamp(started):%H%M%S}"
+    targets = {"primary": round_dir, "shadow": paths.shadow / R.isoformat()} if mode == "live" else {
+        "primary": round_dir, "shadow": round_dir}
+    files = []
     for name, (wide, frame) in frames.items():
         if name == forecast_model:
             role = "primary"
@@ -147,14 +165,11 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
             role = "shadow"
         else:
             continue  # the baseline when it only ran as the fallback
-        folder = (paths.live if role == "primary" else paths.shadow) if mode == "live" else paths.rehearsals
-        planned.append((name, wide, role, folder / R.isoformat() / file_name(R, pipeline_cfg["team"], name), frame))
-
-    files = []
-    for name, wide, role, path, frame in planned:
-        write_forecast(frame, path, R, pop, pipeline_cfg["popn_frac_max"])
+        final = targets[role] / file_name(R, pipeline_cfg["team"], name)
+        staged = staging / ("primary" if final.parent == round_dir else "shadow") / final.name
+        write_forecast(frame, staged, R, pop, pipeline_cfg["popn_frac_max"])
         files.append({"model": name, "version": models_cfg["models"][name]["version"], "role": role,
-                      "file": str(path.relative_to(paths.root)), "sha256": sha256_file(path),
+                      "file": str(final.relative_to(paths.root)), "sha256": sha256_file(staged),
                       "locations": int(wide["location"].nunique()),
                       "missing_locations": sorted(set(pop) - set(wide["location"]))})
 
@@ -180,9 +195,18 @@ def run_forecast(paths: Paths, clock, mode: str = "live", reference_date: date |
     if mode == "rehearsal":
         meta["note"] = ("Rehearsal: data pulled at the time of the run, cut off at reference_date - 7. "
                         "Not a real-time forecast; never counted in any live metric.")
-    _write_meta(home / R.isoformat() / "meta.json", meta)
-    if mode == "live" and any(f["role"] == "shadow" for f in files):
-        _write_meta(paths.shadow / R.isoformat() / "meta.json", meta)
+    _write_meta(staging / "primary" / "meta.json", meta)
+    has_shadow = (staging / "shadow").exists()
+    if has_shadow:
+        _write_meta(staging / "shadow" / "meta.json", meta)
+    if mode == "live" and clock() >= last_write:
+        return outcome | {"status": "missed_deadline"}
+    # The round counts as done once forecasts/<date>/ (with meta.json) appears; shadow files follow.
+    round_dir.parent.mkdir(parents=True, exist_ok=True)
+    os.rename(staging / "primary", round_dir)  # atomic; fails if the folder already exists
+    if has_shadow:
+        targets["shadow"].parent.mkdir(parents=True, exist_ok=True)
+        os.rename(staging / "shadow", targets["shadow"])
     return outcome | {"status": "forecast", "stale_data": not fresh, "files": [f["file"] for f in files]}
 
 

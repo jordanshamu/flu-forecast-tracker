@@ -182,3 +182,86 @@ def test_dashboard_builds_from_fixture_run(tmp_path):
                  "Open alerts", "Backtest (retrospective)", "Table view", 'data-loc="US"'):
         assert text in page, text
     assert page.index('data-loc="US"') < page.index('data-loc="01"')  # US first
+
+
+# ---------------------------------------------------------------- review findings (Phase 8)
+
+
+def test_live_runs_only_for_the_open_round_and_saturdays(workspace):
+    out = run_forecast(workspace, clock_at("2026-11-11T21:13:00"), reference_date=date(2026, 11, 21),
+                       downloader=PRELIM_FRESH)
+    assert out["status"] == "refused" and not workspace.live.exists()
+    out = run_forecast(workspace, clock_at("2026-12-12T15:00:00"), mode="rehearsal",
+                       reference_date=date(2026, 11, 13), downloader=PRELIM_DEC)
+    assert out["status"] == "refused"
+
+
+def test_no_live_forecast_within_the_margin_before_the_deadline(workspace):
+    # 22:55 ET on the due date (03:55 UTC Thursday): inside the 10-minute margin
+    assert run_forecast(workspace, clock_at("2026-11-12T03:55:00"), downloader=PRELIM_FRESH)["status"] == \
+        "missed_deadline"
+
+
+def test_a_folder_without_meta_json_is_never_written_into(workspace):
+    stray = workspace.live / "2026-11-14" / "2026-11-14-JShamukiga-qavg.csv"
+    stray.parent.mkdir(parents=True)
+    stray.write_text("left by a run that stopped\n")
+    assert run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH)["status"] == \
+        "incomplete_round"
+    assert stray.read_text() == "left by a run that stopped\n"
+
+
+def test_a_crash_while_writing_leaves_no_round_folder(workspace, monkeypatch):
+    import flutrack.live as live
+
+    calls = {"n": 0}
+    real = live.write_forecast
+
+    def fail_second(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("disk full")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(live, "write_forecast", fail_second)
+    with pytest.raises(OSError):
+        run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH)
+    assert not (workspace.live / "2026-11-14").exists() and not (workspace.shadow / "2026-11-14").exists()
+
+
+def test_a_404_on_the_final_run_uses_the_newest_valid_pull(workspace):
+    def gone(url):
+        raise FileNotFoundError(url)
+
+    run_forecast(workspace, clock_at("2026-11-11T18:13:00"), downloader=PRELIM_EARLY)
+    out = run_forecast(workspace, clock_at("2026-11-12T01:43:00"), downloader=gone)
+    assert out["status"] == "forecast" and out["stale_data"] is True
+
+
+def test_a_changed_forecast_file_is_never_scored(workspace):
+    run_forecast(workspace, clock_at("2026-11-11T21:13:00"), downloader=PRELIM_FRESH)
+    path = next((workspace.live / "2026-11-14").glob("*.csv"))
+    path.write_text(path.read_text().replace(",quantile,0.5,", ",quantile,0.5,1", 1))
+    with pytest.raises(ValueError, match="SHA-256"):
+        run_scoring(workspace, clock_at("2026-12-12T15:07:00"), downloader=OFFICIAL,
+                    flusight_downloader=flusight_server)
+
+
+def test_dashboard_numbers_match_the_results_files(tmp_path):
+    """Every backtest ratio in results/ appears in the dashboard, formatted as shown there."""
+    from flutrack.config import read_json
+    from flutrack.dashboard import build
+    from flutrack.paths import Paths
+
+    paths = Paths()
+    summaries = [paths.results / "backtest" / s / "summary.json" for s in ("dev", "holdout")]
+    summaries = [s for s in summaries if s.exists()]
+    if not summaries:
+        pytest.skip("no backtest results committed yet")
+    page = build(paths, tmp_path).read_text()
+    for path in summaries:
+        block = read_json(path)["summary"]["all"]
+        for rel in block["relative"].values():
+            assert f"{rel['ratio']:.2f} <span class='muted'>({rel['lo']:.2f} to {rel['hi']:.2f})" in page
+        for entry in block["entries"].values():
+            assert f"{entry['wis']['mean']:.1f}" in page

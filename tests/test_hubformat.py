@@ -70,3 +70,9 @@ def test_write_refuses_to_overwrite(tmp_path, pop):
 def test_round_trip_to_wide():
     wide = to_wide(good_frame())
     assert len(wide) == 8 and list(wide.columns[-23:]) == list(QUANTILES)
+
+
+def test_reference_date_must_be_a_saturday(pop):
+    friday = date(2026, 12, 18)
+    frame = good_frame().assign(reference_date=friday.isoformat())
+    assert any("not a Saturday" in e for e in check_forecast(frame, friday, pop, 0.005))

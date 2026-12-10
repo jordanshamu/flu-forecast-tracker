@@ -25,6 +25,9 @@ schedule:
   # from the newest pull that passed validation and sets stale_data. A test keeps it in step
   # with the workflow.
   final_run_utc: "01:43"
+  # No live forecast is written within this many minutes of the 11 PM ET deadline, so that the
+  # push (GitHub's record of the forecast) lands before the deadline.
+  write_margin_minutes: 10
 
 horizons: [0, 1, 2, 3]    # -1 is optional in the hub and never scored, so it is not produced
 

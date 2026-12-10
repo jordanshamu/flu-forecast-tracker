@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import flusight
 from .compare import relative_wis, summary
-from .config import load_config, read_json, write_json
+from .config import load_config, read_json, sha256_file, write_json
 from .fetch import download
 from .hubformat import read_forecast, to_wide
 from .locations import load_locations
@@ -39,10 +39,14 @@ def collect(paths: Paths, kind: str) -> pd.DataFrame:
     for folder, role in folders:
         for meta_path in sorted(folder.glob("*/meta.json")):
             meta = read_json(meta_path)
+            if meta.get("mode") != ("live" if kind == "live" else "rehearsal"):
+                raise ValueError(f"{meta_path}: a {meta.get('mode')} forecast cannot be scored as {kind}")
             for f in meta["files"]:
                 path = paths.root / f["file"]
                 if path.parent != meta_path.parent:
                     continue  # meta.json lists live and shadow files; take the ones in this folder
+                if sha256_file(path) != f["sha256"]:  # a forecast changed after it was made is never scored
+                    raise ValueError(f"{f['file']} differs from the SHA-256 recorded in {meta_path}")
                 wide = to_wide(read_forecast(path))
                 wide["model"] = f["model"]
                 wide["version"] = f["version"]
@@ -144,7 +148,9 @@ def run_scoring(paths: Paths, clock, downloader=download, flusight_downloader=do
         scores = score_all(forecasts, truth, truth_record["file"], clock(), existing,
                            pipeline_cfg["scoring"]["freeze_after_days"])
         out_dir.mkdir(parents=True, exist_ok=True)
-        scores.to_csv(existing_path, index=False, float_format="%.4f")
+        tmp = existing_path.with_suffix(".csv.tmp")
+        scores.to_csv(tmp, index=False, float_format="%.4f")
+        tmp.replace(existing_path)  # all or nothing: frozen scores are never left half-written
         result = summarize(scores, monitoring_cfg) if len(scores) else {}
         result |= {"kind": kind, "truth_file": truth_record["file"], "latest_truth_week": outcome["latest_truth_week"],
                    "n_scored_rows": int(len(scores))}

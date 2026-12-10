@@ -77,6 +77,8 @@ def check_forecast(frame: pd.DataFrame, reference_date: date, population: dict[s
                 if not NAME_PART.match(part):
                     errors.append(f"team/model {part!r} must be under 15 characters: letters, digits, _")
 
+    if reference_date.weekday() != 5:
+        errors.append(f"reference_date {reference_date} is not a Saturday")
     if set(frame["reference_date"].astype(str)) != {reference_date.isoformat()}:
         errors.append("reference_date column does not match")
     if set(frame["target"]) != {TARGET}:
