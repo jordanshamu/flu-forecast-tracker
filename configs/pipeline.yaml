@@ -32,7 +32,10 @@ horizons: [0, 1, 2, 3]    # -1 is optional in the hub and never scored, so it is
 # See docs/DESIGN.md, "When was each hub vintage known?".
 hub_vintages:
   saturday_label_until: 2025-07-05
-  saturday_label_release_lag_days: 6   # a Saturday label L counts as released Friday L + 6
+  # A Saturday label L counts as released Wednesday L + 4 at noon ET, the hub's weekly update.
+  # Until 2026-12-10 this was Friday L + 6; changed after results/hub_checks.json showed that
+  # FluSight-baseline's real-time median used week L on that Wednesday.
+  saturday_label_release_lag_days: 4
   release_time_et: "12:00"
 
 # hub-config/validations.yml rejects quantiles above 0.5% of the population (popn_frac 0.005);

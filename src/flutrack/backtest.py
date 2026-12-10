@@ -44,9 +44,13 @@ def round_dates(hub: Path, seasons: list[str], folder: str) -> list[date]:
 
 
 def freeze_record(paths: Paths, cfg: dict, models_cfg: dict) -> dict:
+    """Hashes of everything that decides the backtest's numbers: code, model settings, and the
+    rule for when each hub vintage counts as released."""
+    hub_vintages = load_config(paths, "pipeline")["hub_vintages"]
     return {
         "files_sha256": files_hash(paths.root, cfg["frozen_files"]),
         "models_sha256": canonical_hash({"models": models_cfg["models"], "training": models_cfg["training"]}),
+        "hub_vintages_sha256": canonical_hash(hub_vintages),
     }
 
 

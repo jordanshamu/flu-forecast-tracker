@@ -8,7 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from conftest import FIXTURES, OFFICIAL, PRELIM_EARLY, PRELIM_FRESH, clock_at
-from flutrack.config import read_jsonl, sha256_bytes
+from flutrack.config import load_config, read_jsonl, sha256_bytes
 from flutrack.fetch import parse_nhsn_csv, pull
 from flutrack.paths import Paths
 from flutrack.pulls import pull_and_validate
@@ -23,7 +23,7 @@ from flutrack.snapshots import (
 )
 from flutrack.validate import validate_pull
 
-HUB_CFG = {"saturday_label_until": "2025-07-05", "saturday_label_release_lag_days": 6, "release_time_et": "12:00"}
+HUB_CFG = load_config(Paths(), "pipeline")["hub_vintages"]
 VINTAGES = load_hub_vintages(FIXTURES / "hub_time_series.csv.gz", HUB_CFG)
 
 
@@ -53,8 +53,8 @@ def test_national_is_sum_of_52(workspace, pipeline_cfg, locations):
 
 
 def test_hub_release_rule():
-    # Saturday label up to 2025-07-05: released Friday six days later, at noon ET (16:00 UTC in summer).
-    assert hub_release_time(date(2025, 6, 28), HUB_CFG) == pd.Timestamp("2025-07-04 16:00", tz="UTC")
+    # Saturday label up to 2025-07-05: released the Wednesday after, at noon ET (16:00 UTC in summer).
+    assert hub_release_time(date(2025, 6, 28), HUB_CFG) == pd.Timestamp("2025-07-02 16:00", tz="UTC")
     # After that the label is the release date itself (Wednesday), at noon ET (17:00 UTC in winter).
     assert hub_release_time(date(2025, 12, 3), HUB_CFG) == pd.Timestamp("2025-12-03 17:00", tz="UTC")
 

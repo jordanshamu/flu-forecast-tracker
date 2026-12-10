@@ -114,8 +114,8 @@ def hub_release_time(label: date, hub_cfg: dict) -> pd.Timestamp:
     """When a time-series.csv vintage became available.
 
     Up to 2025-07-05 the as_of label is a Saturday and the vintage holds data through that same
-    Saturday, which was not published by the following Wednesday (see docs/DESIGN.md). It is
-    treated as released on Friday label + 6. After that date the label is the release date.
+    Saturday; it is treated as released saturday_label_release_lag_days later (Wednesday, label
+    + 4; see docs/DESIGN.md). After that date the label is the release date.
     """
     until = pd.Timestamp(hub_cfg["saturday_label_until"]).date()
     release_day = label
