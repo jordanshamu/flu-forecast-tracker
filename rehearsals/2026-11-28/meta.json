@@ -1,0 +1,76 @@
+{
+  "data_problem": null,
+  "data_snapshots": [
+    {
+      "file": "data/snapshots/prelim/20261210T111018Z.csv.gz",
+      "pulled_at": "2026-12-10T11:10:18Z",
+      "sha256": "b619c27d5a5bdadf25371c0e77b75bbefc86daf212f932cf6ef76dde73f7489c"
+    },
+    {
+      "file": "data/snapshots/official/20261210T103321Z.csv.gz",
+      "pulled_at": "2026-12-10T10:33:21Z",
+      "sha256": "96a31947c93bd9d76e5ed456550ae18d7bc2e60ba5718ef7f27aeab46640c505"
+    }
+  ],
+  "deadline_utc": "2026-11-26T04:00:00+00:00",
+  "fallback": false,
+  "fallback_reason": null,
+  "files": [
+    {
+      "file": "rehearsals/2026-11-28/2026-11-28-JShamukiga-qavg.csv",
+      "locations": 53,
+      "missing_locations": [],
+      "model": "qavg",
+      "role": "primary",
+      "sha256": "2b5abacfbfdb45535cc358c38785f29a930cf045ecb3ea5ae0670c4326920821",
+      "version": 1
+    },
+    {
+      "file": "rehearsals/2026-11-28/2026-11-28-JShamukiga-baseline.csv",
+      "locations": 53,
+      "missing_locations": [],
+      "model": "baseline",
+      "role": "shadow",
+      "sha256": "79930912fe93baafbc3e8e0c43e7b4162ff9e6b04c1052ac6530c9bd70d37369",
+      "version": 1
+    },
+    {
+      "file": "rehearsals/2026-11-28/2026-11-28-JShamukiga-damped_trend.csv",
+      "locations": 53,
+      "missing_locations": [],
+      "model": "damped_trend",
+      "role": "shadow",
+      "sha256": "4d64f34382c837f70f0c398e094b142d90d54579137722c591e962cdc64d2d2f",
+      "version": 1
+    },
+    {
+      "file": "rehearsals/2026-11-28/2026-11-28-JShamukiga-lgbm_pool.csv",
+      "locations": 53,
+      "missing_locations": [],
+      "model": "lgbm_pool",
+      "role": "shadow",
+      "sha256": "fdaae624fadfeff0ca7bd0691c5e150faff93c5f5ce3d220df0a87e3f39e4f3f",
+      "version": 1
+    }
+  ],
+  "forecast_model": "qavg",
+  "github_run": {
+    "commit_before_run": "ecb1c2ff911056973238bf2599cdacf1d2e99add",
+    "event": "workflow_dispatch",
+    "run_attempt": "1",
+    "run_id": "48532515248",
+    "run_started_at": "2026-12-10T11:09:34Z",
+    "run_url": "https://github.com/jordanshamu/flu-forecast-tracker/actions/runs/48532515248",
+    "workflow": "Forecast"
+  },
+  "mode": "rehearsal",
+  "model_errors": {},
+  "models_config_hash": "9d7d3b9c041463f679c48441148c79a76de7a148da1a5408d689255ba888fdce",
+  "newest_week_expected": "2026-11-21",
+  "newest_week_in_data": "2026-11-21",
+  "note": "Rehearsal: data pulled at the time of the run, cut off at reference_date - 7. Not a real-time forecast; never counted in any live metric.",
+  "primary_model": "qavg",
+  "reference_date": "2026-11-28",
+  "stale_data": false,
+  "written_at_utc": "2026-12-10T11:10:29.342026+00:00"
+}
