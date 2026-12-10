@@ -1,0 +1,45 @@
+# Backtest plan. Committed before any model was scored; changing it after scoring is logged in
+# results/backtest/RERUN_LOG.jsonl with the reason.
+
+# Data: the FluSight hub's target-data/time-series.csv, which keeps every weekly vintage.
+# For each round the models see only the newest vintage released by the round's deadline
+# (Wednesday 11 PM ET); see docs/DESIGN.md for how release times are assigned.
+truth_vintage: "2026-12-09"   # every season is scored against this one fixed vintage (as_of label)
+
+seasons:
+  # 2022-23 has no vintages in the hub (the first is 2023-09-23), so it is training data only.
+  # 2024-25 starts at FluSight's first round after mandatory reporting resumed (2024-11-23).
+  development: ["2023-24", "2024-25"]
+  holdout: ["2025-26"]
+
+# The rounds to forecast: every reference_date for which FluSight-ensemble has a file in the
+# hub, so every one of our forecasts has a real-time FluSight forecast to compare with.
+reference_dates_from: model-output/FluSight-ensemble
+
+horizons: [0, 1, 2, 3]
+models: [baseline, damped_trend, lgbm_pool, qavg]
+
+selection:
+  # For each model and each development season: relative WIS = mean WIS / mean WIS of
+  # FluSight-baseline on exactly the same targets. The model with the lowest average of its two
+  # season ratios becomes the primary model. Ties go to the simpler model, in the order listed
+  # under `models`. The held-out season is run once, after the choice is frozen.
+  comparator: FluSight-baseline
+  statistic: mean of per-season relative WIS
+  eligible: [baseline, damped_trend, lgbm_pool, qavg]
+
+# Files whose contents are hashed when the choice is frozen. The held-out run refuses to start
+# if any of them changed since (the models and training sections of models.yaml are hashed,
+# not the primary/shadow lines, which change when the choice is applied).
+frozen_files:
+  - configs/backtest.yaml
+  - src/flutrack/backtest.py
+  - src/flutrack/compare.py
+  - src/flutrack/hubformat.py
+  - src/flutrack/models/__init__.py
+  - src/flutrack/models/baseline.py
+  - src/flutrack/models/common.py
+  - src/flutrack/models/damped_trend.py
+  - src/flutrack/models/lgbm_pool.py
+  - src/flutrack/scoring.py
+  - src/flutrack/snapshots.py

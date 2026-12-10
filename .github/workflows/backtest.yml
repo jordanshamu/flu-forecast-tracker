@@ -1,0 +1,61 @@
+name: Backtest
+
+# Run by hand. "dev" scores the development seasons and freezes the model choice; "holdout"
+# scores the held-out season once with the frozen choice (refuses if frozen files changed).
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: choice
+        options: [dev, holdout]
+      rerun_reason:
+        description: "Only for a repeat run of a stage: why (logged in RERUN_LOG.jsonl)"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check out the FluSight hub (target data and the two FluSight models only)
+        uses: actions/checkout@v6
+        with:
+          repository: cdcepi/FluSight-forecast-hub
+          path: hub
+          fetch-depth: 1
+          sparse-checkout: |
+            target-data
+            model-output/FluSight-ensemble
+            model-output/FluSight-baseline
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install --no-deps -e .
+      - name: Checks on the hub archive (results/hub_checks.json)
+        run: flutrack hub-checks --hub hub
+      - name: Backtest
+        env:
+          STAGE: ${{ inputs.stage }}
+          REASON: ${{ inputs.rerun_reason }}
+        run: |
+          export HUB_COMMIT=$(git -C hub rev-parse HEAD)
+          args=(--stage "$STAGE" --hub hub)
+          if [ -n "$REASON" ]; then args+=(--rerun-reason "$REASON"); fi
+          flutrack backtest "${args[@]}"
+      - name: Update README results block
+        run: flutrack report
+      - name: Commit and push
+        run: .github/scripts/commit-and-push.sh "Backtest ${{ inputs.stage }} run ${{ github.run_id }}" results README.md
