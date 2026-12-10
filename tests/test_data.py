@@ -67,12 +67,13 @@ def test_every_hub_vintage_was_released_after_its_newest_week():
 @pytest.fixture(scope="module")
 def mixed_workspace(tmp_path_factory, pipeline_cfg_module):
     from flutrack.fixture import make_workspace
+    from flutrack.locations import load_locations
 
     paths = make_workspace(tmp_path_factory.mktemp("asof"))
     for when, server, dataset in [("2026-11-04T18:00:00", PRELIM_EARLY, "prelim"),
                                   ("2026-11-11T18:00:00", PRELIM_FRESH, "prelim"),
                                   ("2026-12-12T15:00:00", OFFICIAL, "official")]:
-        pull(paths, dataset, pipeline_cfg_module, downloader=server, clock=clock_at(when))
+        pull_and_validate(paths, dataset, pipeline_cfg_module, load_locations(paths), clock_at(when), server)
     return paths
 
 
@@ -208,3 +209,69 @@ def test_backtest_path_on_a_mini_hub(tmp_path, workspace):
     assert set(ours["location"]) == {"US", "04", "72"} and set(ours["horizon"]) == {0, 1, 2, 3}
     choice = select(summarize(scores, cfg), cfg)
     assert choice["selected"] in cfg["selection"]["eligible"]
+
+
+def test_a_pull_that_was_never_validated_is_not_used(workspace, pipeline_cfg, locations):
+    pull(workspace, "prelim", pipeline_cfg, downloader=PRELIM_FRESH, clock=clock_at("2026-11-11T21:13:00"))
+    assert as_of(workspace, datetime(2026, 11, 12, tzinfo=UTC), locations) is None
+
+
+def test_revisions_are_measured_against_the_last_valid_pull(workspace, pipeline_cfg, locations):
+    def broken(url):
+        return PRELIM_FRESH(url).replace(b"totalconfflunewadmhosprep", b"hospitals")
+
+    pull_and_validate(workspace, "prelim", pipeline_cfg, locations, clock_at("2026-11-04T18:00:00"), PRELIM_EARLY)
+    _, bad, _ = pull_and_validate(workspace, "prelim", pipeline_cfg, locations, clock_at("2026-11-11T18:00:00"),
+                                  broken)
+    assert not bad.ok
+    _, good, changes = pull_and_validate(workspace, "prelim", pipeline_cfg, locations,
+                                         clock_at("2026-11-11T19:00:00"), PRELIM_FRESH)
+    assert good.ok and set(changes["old_file"]) == {"data/snapshots/prelim/20261104T180000Z.csv.gz"}
+
+
+def test_an_unreadable_pull_is_logged_as_failed(workspace, pipeline_cfg, locations):
+    _, report, _ = pull_and_validate(workspace, "prelim", pipeline_cfg, locations, clock_at("2026-11-11T18:00:00"),
+                                     lambda url: b"")
+    assert not report.ok and "could not read" in report.failures[0]
+
+
+def test_duplicate_rows_fail_validation(workspace, pipeline_cfg, locations):
+    report = broken(workspace, locations, pipeline_cfg, lambda raw: pd.concat([raw, raw.tail(1)]))
+    assert any("duplicate" in f for f in report.failures)
+
+
+def test_backtest_data_timing_and_sensitivity(tmp_path, workspace):
+    import gzip
+    import shutil
+
+    import yaml
+
+    from flutrack.backtest import run_rounds
+    from flutrack.config import write_json
+    from flutrack.hub_checks import backtest_data_timing
+    from flutrack.sensitivity import run as sensitivity
+
+    hub = tmp_path / "hub"
+    for model in ("FluSight-ensemble", "FluSight-baseline"):
+        (hub / "model-output" / model).mkdir(parents=True)
+        with gzip.open(FIXTURES / "flusight" / f"{model}_2026-11-14.csv.gz") as src, \
+                open(hub / "model-output" / model / f"2026-11-14-{model}.csv", "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    (hub / "target-data").mkdir()
+    with gzip.open(FIXTURES / "hub_time_series.csv.gz") as src, \
+            open(hub / "target-data" / "time-series.csv", "wb") as dst:
+        shutil.copyfileobj(src, dst)
+    cfg_path = workspace.configs / "backtest.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text())
+    cfg["seasons"] = {"development": ["2026-27"], "holdout": []}
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+
+    timing = backtest_data_timing(workspace, hub)
+    assert [(r["reference_date"], r["newest_week"], r["timing"]) for r in timing] == \
+        [("2026-11-14", "2026-11-07", "same")]
+    scores = run_rounds(workspace, hub, cfg, ["2026-27"], log=lambda *_: None)
+    (workspace.results / "backtest" / "dev").mkdir(parents=True)
+    scores.to_csv(workspace.results / "backtest" / "dev" / "scores.csv", index=False)
+    write_json(workspace.results / "hub_checks.json", {"backtest_data_timing": timing})
+    out = sensitivity(workspace)
+    assert out["excluded_rounds"] == {} and out["dev"]["rounds_kept"] == 1
