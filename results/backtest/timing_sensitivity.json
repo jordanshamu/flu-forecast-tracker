@@ -1,0 +1,202 @@
+{
+  "dev": {
+    "relative": {
+      "baseline vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 1.0111305512560964,
+        "lo": 1.000518721815393,
+        "model": "baseline",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 1.0066603018520608
+      },
+      "baseline vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.8430158297869494,
+        "lo": 1.2979144007076762,
+        "model": "baseline",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 1.5142253502038898
+      },
+      "damped_trend vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 1.1259989230898908,
+        "lo": 0.7146297699089598,
+        "model": "damped_trend",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 0.9083524662830083
+      },
+      "damped_trend vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.7184127877795932,
+        "lo": 1.090894320993895,
+        "model": "damped_trend",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 1.366350027745598
+      },
+      "lgbm_pool vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 0.9039123543404449,
+        "lo": 0.5960412227767836,
+        "model": "lgbm_pool",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 0.749581717345595
+      },
+      "lgbm_pool vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.2618164828485972,
+        "lo": 1.0136275990757195,
+        "model": "lgbm_pool",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 1.1275259751137698
+      },
+      "qavg vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 0.7861346342496494,
+        "lo": 0.566196570590676,
+        "model": "qavg",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 0.6745012550452322
+      },
+      "qavg vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.1556610935694043,
+        "lo": 0.9082697973892987,
+        "model": "qavg",
+        "n_dates": 51,
+        "n_targets": 10806,
+        "ratio": 1.0145894272921547
+      }
+    },
+    "rounds_excluded": 6,
+    "rounds_kept": 51,
+    "selection": {
+      "comparator": "FluSight-baseline",
+      "rule": "mean of per-season relative WIS",
+      "selected": "qavg",
+      "table": {
+        "baseline": {
+          "mean": 1.0021228540899862,
+          "per_season": {
+            "2023-24": 0.9912719775137963,
+            "2024-25": 1.0129737306661764
+          }
+        },
+        "damped_trend": {
+          "mean": 0.9320618333327462,
+          "per_season": {
+            "2023-24": 0.9887605390912186,
+            "2024-25": 0.8753631275742736
+          }
+        },
+        "lgbm_pool": {
+          "mean": 0.8132663345181443,
+          "per_season": {
+            "2023-24": 0.9655620648441581,
+            "2024-25": 0.6609706041921305
+          }
+        },
+        "qavg": {
+          "mean": 0.6925838203426933,
+          "per_season": {
+            "2023-24": 0.7358265626313558,
+            "2024-25": 0.6493410780540307
+          }
+        }
+      }
+    }
+  },
+  "excluded_rounds": {
+    "2023-10-14": "ahead",
+    "2023-10-21": "ahead",
+    "2023-10-28": "ahead",
+    "2024-11-30": "behind",
+    "2024-12-14": "behind",
+    "2025-01-11": "behind",
+    "2025-12-06": "behind"
+  },
+  "holdout": {
+    "relative": {
+      "baseline vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 1.0099980565733158,
+        "lo": 0.999701638425498,
+        "model": "baseline",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 1.0062037790638947
+      },
+      "baseline vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.759813859558808,
+        "lo": 1.339668334041058,
+        "model": "baseline",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 1.5413293014309601
+      },
+      "damped_trend vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 1.8726212381231138,
+        "lo": 0.7224600029282494,
+        "model": "damped_trend",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 1.2035952604193436
+      },
+      "damped_trend vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 2.585320663507802,
+        "lo": 1.208706782803089,
+        "model": "damped_trend",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 1.8436987422902122
+      },
+      "lgbm_pool vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 0.6657907058050959,
+        "lo": 0.46389854044898793,
+        "model": "lgbm_pool",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 0.543663631322399
+      },
+      "lgbm_pool vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.0058770074386731,
+        "lo": 0.7078560797107699,
+        "model": "lgbm_pool",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 0.8327981891095253
+      },
+      "qavg vs FluSight-baseline": {
+        "comparator": "FluSight-baseline",
+        "hi": 1.1592724004907389,
+        "lo": 0.5872354481353651,
+        "model": "qavg",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 0.8231353797203296
+      },
+      "qavg vs FluSight-ensemble": {
+        "comparator": "FluSight-ensemble",
+        "hi": 1.5851791139260352,
+        "lo": 0.9841860585034764,
+        "model": "qavg",
+        "n_dates": 27,
+        "n_targets": 5724,
+        "ratio": 1.2609003327216473
+      }
+    },
+    "rounds_excluded": 1,
+    "rounds_kept": 27
+  }
+}
