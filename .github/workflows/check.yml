@@ -1,0 +1,38 @@
+name: Check forecast exists
+
+# Thursday 05:23 UTC, after the deadline (04:00 UTC in winter, 03:00 UTC in summer).
+on:
+  schedule:
+    - cron: "23 5 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install --no-deps -e .
+      - name: Alert if this week's forecast is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: flutrack check-forecast --sync-issues
+      - name: Commit alert log
+        if: always()
+        run: .github/scripts/commit-and-push.sh "Forecast check run ${{ github.run_id }}" results/alerts
+      - name: Keep scheduled workflows enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in forecast.yml score.yml check.yml; do gh workflow enable "$wf" --repo "${{ github.repository }}"; done

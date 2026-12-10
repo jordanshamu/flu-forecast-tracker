@@ -1,0 +1,55 @@
+name: Score
+
+# Saturday 15:17 UTC (10:17 ET in winter), after Friday's official NHSN release.
+on:
+  schedule:
+    - cron: "17 15 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write   # to keep the scheduled workflows enabled (see the last step)
+
+concurrency:
+  group: score
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install --no-deps -e .
+      - name: Pull official data, score, check alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: flutrack score --sync-issues
+      - name: Update README results block
+        if: always()
+        run: flutrack report
+      - name: Commit and push
+        if: always()
+        run: .github/scripts/commit-and-push.sh "Score run ${{ github.run_id }}" data results README.md
+      - name: Keep scheduled workflows enabled
+        # GitHub disables scheduled workflows in public repositories after 60 days without
+        # activity, and does not document whether commits pushed by this token count.
+        # Re-enabling through the API restarts that clock, so this runs every week.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in forecast.yml score.yml check.yml; do gh workflow enable "$wf" --repo "${{ github.repository }}"; done
+      - name: Alert if the job failed unexpectedly
+        if: failure() && hashFiles('build/score_outcome.json') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flutrack alert --key job-failed --title "Score workflow failed" \
+            --body "Run ${{ github.run_id }} failed. Check the log." || true

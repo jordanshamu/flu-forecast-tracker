@@ -1,0 +1,84 @@
+name: Forecast
+
+# Wednesday runs, from about noon ET until well before the 11 PM ET deadline. Times are UTC;
+# odd minutes avoid the top-of-hour queue. Each run forecasts only if the new week's
+# preliminary data is in; after 19:30 ET a run forecasts anyway and flags stale_data.
+# Winter (UTC-5): runs at 12:13, 14:13, 16:13, 17:43, 19:13, 19:43, 20:13, 20:43 ET.
+# Summer (UTC-4, from Mar 14, 2027): one hour later; the last run is 21:43 ET.
+on:
+  schedule:
+    - cron: "13 17 * * 3"
+    - cron: "13 19 * * 3"
+    - cron: "13 21 * * 3"
+    - cron: "43 22 * * 3"
+    - cron: "13 0 * * 4"
+    - cron: "43 0 * * 4"
+    - cron: "13 1 * * 4"
+    - cron: "43 1 * * 4"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "live, or rehearsal (written to rehearsals/, never counted)"
+        type: choice
+        options: [live, rehearsal]
+        default: live
+      reference_date:
+        description: "Saturday YYYY-MM-DD (required for a rehearsal)"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: read
+
+concurrency:
+  group: forecast   # runs queue one after another, so two can never write the same round
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install --no-deps -e .
+      - name: Record the run's start time from GitHub's own record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          started=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .run_started_at)
+          echo "RUN_STARTED_AT=$started" >> "$GITHUB_ENV"
+      - name: Forecast
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'live' }}
+          REFERENCE_DATE: ${{ inputs.reference_date }}
+        run: |
+          args=(--mode "$MODE" --sync-issues)
+          if [ -n "$REFERENCE_DATE" ]; then args+=(--reference-date "$REFERENCE_DATE"); fi
+          flutrack forecast "${args[@]}"
+      - name: Print forecast file hashes (ties the files to this run's log)
+        if: always()
+        run: |
+          for meta in $(git ls-files --others --exclude-standard -- 'forecasts/*/meta.json' 'rehearsals/*/meta.json'); do
+            echo "$meta"; sha256sum "$(dirname "$meta")"/*.csv
+          done
+      - name: Commit and push
+        if: always()
+        run: |
+          .github/scripts/commit-and-push.sh \
+            "Forecast run ${{ github.run_id }} ($(jq -r '.reference_date + " " + .status' build/forecast_outcome.json 2>/dev/null || echo error))" \
+            data forecasts shadow rehearsals results
+      - name: Alert if the job failed unexpectedly
+        if: failure() && hashFiles('build/forecast_outcome.json') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flutrack alert --key job-failed --title "Forecast workflow failed" \
+            --body "Run ${{ github.run_id }} failed. Check the log." || true
