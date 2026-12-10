@@ -1,0 +1,70 @@
+"""Checks on the FluSight hub archive behind two design decisions (see docs/DESIGN.md).
+
+Writes results/hub_checks.json:
+  vintage_lags       for each kind of as_of label (weekday), how many days after the newest
+                     week in the vintage the label falls
+  ensemble_h_minus_1 for 2023-24 rounds, FluSight-ensemble's US horizon -1 forecast (the week
+                     before the reference date): 95% interval width relative to its median, and
+                     whether its median equals the value in the vintage labeled with that week
+  us_monthly_2024    average weekly US admissions by month in 2024, from the newest vintage,
+                     to show the voluntary-reporting dip (May 1 to Nov 1, 2024)
+"""
+
+from pathlib import Path
+
+import pandas as pd
+
+from .config import write_json
+from .dates import season_of
+from .hubformat import read_forecast, to_wide
+from .paths import Paths
+
+
+def run(paths: Paths, hub: Path) -> dict:
+    ts = pd.read_csv(hub / "target-data" / "time-series.csv",
+                     usecols=["as_of", "target", "target_end_date", "location", "observation"],
+                     dtype={"location": str, "as_of": str, "target_end_date": str})
+    ts = ts[ts["target"] == "wk inc flu hosp"]
+    labels = ts.groupby("as_of")["target_end_date"].max().reset_index()
+    labels["weekday"] = pd.to_datetime(labels["as_of"]).dt.day_name()
+    labels["lag_days"] = (pd.to_datetime(labels["as_of"]) - pd.to_datetime(labels["target_end_date"])).dt.days
+    lags = labels.groupby(["weekday", "lag_days"]).agg(n=("as_of", "size"), first=("as_of", "min"),
+                                                        last=("as_of", "max")).reset_index()
+
+    us = ts[ts["location"] == "US"]
+    rows = []
+    for path in sorted((hub / "model-output" / "FluSight-ensemble").glob("*.csv")):
+        R = pd.Timestamp(path.name[:10])
+        if season_of(R.date()) != "2023-24":
+            continue
+        wide = to_wide(read_forecast(path))
+        h = wide[(wide["location"] == "US") & (wide["horizon"] == -1)]
+        if h.empty:
+            continue
+        week = (R - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
+        reported = us[(us["as_of"] == week) & (us["target_end_date"] == week)]["observation"]
+        median = float(h[0.5].iloc[0])
+        rows.append({"reference_date": R.strftime("%Y-%m-%d"), "median": median,
+                     "width95_over_median": float((h[0.975].iloc[0] - h[0.025].iloc[0]) / median),
+                     "reported_in_vintage": float(reported.iloc[0]) if len(reported) else None,
+                     "median_equals_reported": bool(len(reported) and reported.iloc[0] == median)})
+    ens = pd.DataFrame(rows)
+
+    newest = us[us["as_of"] == us["as_of"].max()].copy()
+    newest["week"] = pd.to_datetime(newest["target_end_date"])
+    in_2024 = newest[newest["week"].dt.year == 2024]
+    monthly = in_2024.groupby(in_2024["week"].dt.strftime("%Y-%m"))["observation"].mean().round(0)
+
+    out = {
+        "hub_newest_vintage": str(us["as_of"].max()),
+        "vintage_lags": lags.to_dict(orient="records"),
+        "ensemble_h_minus_1_2023_24": {
+            "rounds": int(len(ens)),
+            "median_width95_over_median": float(ens["width95_over_median"].median()) if len(ens) else None,
+            "rounds_where_median_equals_reported": int(ens["median_equals_reported"].sum()) if len(ens) else None,
+            "by_round": rows,
+        },
+        "us_monthly_mean_weekly_admissions_2024": monthly.to_dict(),
+    }
+    write_json(paths.results / "hub_checks.json", out)
+    return out

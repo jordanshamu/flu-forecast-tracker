@@ -1,0 +1,38 @@
+# Data sources, schedule and format rules for the live job.
+
+team: JShamukiga   # hub rule: under 15 characters, letters, digits and underscores only
+
+nhsn:
+  datasets:
+    prelim: mpgq-jmmr     # preliminary counts, released Wednesdays
+    official: ua7e-t2fy   # official counts, released Fridays; can be revised later
+  # Only these columns are pulled. A missing column makes the download fail, which stops the run.
+  columns: [weekendingdate, jurisdiction, totalconfflunewadm, totalconfflunewadmhosprep]
+  limit: 50000            # a pull that returns this many rows may be cut off and fails validation
+  national_jurisdiction: USA
+
+validation:
+  window_weeks: 10        # missing-count and national-total checks look at the newest 10 weeks
+
+schedule:
+  first_live_reference_date: 2026-12-19
+  last_live_reference_date: 2027-05-29   # FluSight's last due date is Wed May 26, 2027
+  # Runs before this time (ET, on the due Wednesday) wait for new data. Runs after it forecast
+  # from whatever data exists and set stale_data if the new week is missing.
+  stale_cutoff_et: "19:30"
+
+horizons: [0, 1, 2, 3]    # -1 is optional in the hub and never scored, so it is not produced
+
+# The hub's time-series.csv labels vintages differently before and after 2025-07-05.
+# See docs/DESIGN.md, "When was each hub vintage known?".
+hub_vintages:
+  saturday_label_until: 2025-07-05
+  saturday_label_release_lag_days: 6   # a Saturday label L counts as released Friday L + 6
+  release_time_et: "12:00"
+
+# hub-config/validations.yml rejects quantiles above 0.5% of the population (popn_frac 0.005);
+# the hub README says 30%. The stricter rule is enforced.
+popn_frac_max: 0.005
+
+scoring:
+  freeze_after_days: 28   # a live score is provisional until target_end_date + 28 days, then frozen
