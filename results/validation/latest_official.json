@@ -1,7 +1,7 @@
 {
   "dataset": "official",
   "failures": [],
-  "file": "data/snapshots/official/20261210T090806Z.csv.gz",
+  "file": "data/snapshots/official/20261210T103321Z.csv.gz",
   "hospitals_reporting": {
     "by_jurisdiction": {
       "AK": 16,
@@ -226,7 +226,7 @@
     "rows": 22110,
     "rows_latest_week": 67
   },
-  "pulled_at": "2026-12-10T09:08:06Z",
+  "pulled_at": "2026-12-10T10:33:21Z",
   "warnings": [
     "week 2026-09-26: USA row 2719 differs from the sum of the 52 locations 2714 by +5",
     "week 2026-10-03: USA row 3547 differs from the sum of the 52 locations 3543 by +4",

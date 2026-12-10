@@ -22,7 +22,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 139.45304142739954
+        "mean": 139.45303968416735
       }
     },
     "FluSight-ensemble": {
@@ -47,7 +47,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 53.00419401148483
+        "mean": 53.00419294503692
       }
     },
     "rehearsal:baseline": {
@@ -72,7 +72,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 128.1152194421657
+        "mean": 128.11521825266612
       }
     },
     "rehearsal:damped_trend": {
@@ -97,7 +97,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 71.26857465135356
+        "mean": 71.26857456931913
       }
     },
     "rehearsal:lgbm_pool": {
@@ -122,7 +122,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 91.94604799015586
+        "mean": 91.94605024610335
       }
     },
     "rehearsal:qavg": {
@@ -147,7 +147,7 @@
       "wis": {
         "hi": null,
         "lo": null,
-        "mean": 69.20737694831828
+        "mean": 69.20737678424938
       }
     }
   },
@@ -162,7 +162,7 @@
       "model": "rehearsal:baseline",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 0.9186979224749546
+      "ratio": 0.918697925429384
     },
     "rehearsal:baseline vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
@@ -171,7 +171,7 @@
       "model": "rehearsal:baseline",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 2.4170770225164824
+      "ratio": 2.417077048706621
     },
     "rehearsal:damped_trend vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
@@ -180,7 +180,7 @@
       "model": "rehearsal:damped_trend",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 0.5110578723982625
+      "ratio": 0.5110578781984809
     },
     "rehearsal:damped_trend vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
@@ -189,7 +189,7 @@
       "model": "rehearsal:damped_trend",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 1.3445836877721649
+      "ratio": 1.3445837132775815
     },
     "rehearsal:lgbm_pool vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
@@ -198,7 +198,7 @@
       "model": "rehearsal:lgbm_pool",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 0.6593334003261864
+      "ratio": 0.6593334247452932
     },
     "rehearsal:lgbm_pool vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
@@ -207,7 +207,7 @@
       "model": "rehearsal:lgbm_pool",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 1.7346938238553955
+      "ratio": 1.734693901319231
     },
     "rehearsal:qavg vs FluSight-baseline": {
       "comparator": "FluSight-baseline",
@@ -216,7 +216,7 @@
       "model": "rehearsal:qavg",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 0.4962772861741295
+      "ratio": 0.49627729120132447
     },
     "rehearsal:qavg vs FluSight-ensemble": {
       "comparator": "FluSight-ensemble",
@@ -225,8 +225,8 @@
       "model": "rehearsal:qavg",
       "n_dates": 1,
       "n_targets": 212,
-      "ratio": 1.3056962423260807
+      "ratio": 1.3056962655013815
     }
   },
-  "truth_file": "data/snapshots/official/20261210T090806Z.csv.gz"
+  "truth_file": "data/snapshots/official/20261210T103321Z.csv.gz"
 }
