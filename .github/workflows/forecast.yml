@@ -75,6 +75,22 @@ jobs:
           .github/scripts/commit-and-push.sh \
             "Forecast run ${{ github.run_id }} ($(jq -r '.reference_date + " " + .status' build/forecast_outcome.json 2>/dev/null || echo error))" \
             data forecasts shadow rehearsals results
+      - name: List open alerts for the dashboard
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build
+          gh issue list --label alert --state open --json number,title,url --limit 100 > build/open_alerts.json \
+            || echo "[]" > build/open_alerts.json
+      - name: Build dashboard
+        if: always()
+        run: flutrack dashboard
+      - name: Upload dashboard for GitHub Pages
+        if: always()
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
       - name: Alert if the job failed unexpectedly
         if: failure() && hashFiles('build/forecast_outcome.json') == ''
         env:
@@ -82,3 +98,20 @@ jobs:
         run: |
           flutrack alert --key job-failed --title "Forecast workflow failed" \
             --body "Run ${{ github.run_id }} failed. Check the log." || true
+
+  deploy:
+    # Pages is deployed from this workflow because pushes made with the workflow token do not
+    # start other workflows. Allowed to fail until Pages' source is set to GitHub Actions.
+    needs: forecast
+    if: always()
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
