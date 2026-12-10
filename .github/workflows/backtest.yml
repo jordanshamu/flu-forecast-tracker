@@ -1,13 +1,14 @@
 name: Backtest
 
 # Run by hand. "dev" scores the development seasons and freezes the model choice; "holdout"
-# scores the held-out season once with the frozen choice (refuses if frozen files changed).
+# scores the held-out season once with the frozen choice (refuses if frozen files changed);
+# "checks" only refreshes results/hub_checks.json.
 on:
   workflow_dispatch:
     inputs:
       stage:
         type: choice
-        options: [dev, holdout]
+        options: [dev, holdout, checks]
       rerun_reason:
         description: "Only for a repeat run of a stage: why (logged in RERUN_LOG.jsonl)"
         type: string
@@ -47,6 +48,7 @@ jobs:
       - name: Checks on the hub archive (results/hub_checks.json)
         run: flutrack hub-checks --hub hub
       - name: Backtest
+        if: inputs.stage != 'checks'
         env:
           STAGE: ${{ inputs.stage }}
           REASON: ${{ inputs.rerun_reason }}
@@ -56,6 +58,7 @@ jobs:
           if [ -n "$REASON" ]; then args+=(--rerun-reason "$REASON"); fi
           flutrack backtest "${args[@]}"
       - name: Update README results block
+        if: inputs.stage != 'checks'
         run: flutrack report
       - name: Commit and push
         run: .github/scripts/commit-and-push.sh "Backtest ${{ inputs.stage }} run ${{ github.run_id }}" results README.md

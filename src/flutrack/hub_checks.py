@@ -8,6 +8,11 @@ Writes results/hub_checks.json:
                      whether its median equals the value in the vintage labeled with that week
   us_monthly_2024    average weekly US admissions by month in 2024, from the newest vintage,
                      to show the voluntary-reporting dip (May 1 to Nov 1, 2024)
+  flusight_baseline_last_value
+                     FluSight-baseline's horizon-0 median is its last observed value. For each
+                     development season: the share of locations and rounds where it equals week
+                     R-7 in the vintage labeled R-7, and week R-14 in the vintage labeled R-14.
+                     This shows which week real-time forecasters had on the due date.
 """
 
 from pathlib import Path
@@ -55,6 +60,28 @@ def run(paths: Paths, hub: Path) -> dict:
     in_2024 = newest[newest["week"].dt.year == 2024]
     monthly = in_2024.groupby(in_2024["week"].dt.strftime("%Y-%m"))["observation"].mean().round(0)
 
+    by_label = {lab: g.set_index(["location", "target_end_date"])["observation"] for lab, g in
+                ts[ts["as_of"] < "2025-07-23"].groupby("as_of")}
+    matches = {}
+    for path in sorted((hub / "model-output" / "FluSight-baseline").glob("*.csv")):
+        R = pd.Timestamp(path.name[:10])
+        season = season_of(R.date())
+        if season not in ("2023-24", "2024-25"):
+            continue
+        wide = to_wide(read_forecast(path))
+        h0 = wide[wide["horizon"] == 0].set_index("location")[0.5]
+        for lag in (7, 14):
+            week = (R - pd.Timedelta(days=lag)).strftime("%Y-%m-%d")
+            vintage = by_label.get(week)
+            if vintage is None:
+                continue
+            for loc, median in h0.items():
+                value = vintage.get((loc, week))
+                if value is not None:
+                    matches.setdefault((season, lag), []).append(float(value) == float(median))
+    last_value = {f"{season} week R-{lag}": {"targets": len(v), "share_equal": round(sum(v) / len(v), 4)}
+                  for (season, lag), v in sorted(matches.items())}
+
     out = {
         "hub_newest_vintage": str(us["as_of"].max()),
         "vintage_lags": lags.to_dict(orient="records"),
@@ -65,6 +92,7 @@ def run(paths: Paths, hub: Path) -> dict:
             "by_round": rows,
         },
         "us_monthly_mean_weekly_admissions_2024": monthly.to_dict(),
+        "flusight_baseline_last_value": last_value,
     }
     write_json(paths.results / "hub_checks.json", out)
     return out
