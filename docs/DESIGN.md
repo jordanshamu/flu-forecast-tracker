@@ -49,24 +49,25 @@ The hub's `as_of` column means two different things:
   Saturday four days earlier. Treated as released at noon ET that Wednesday.
 - Up to 2025-07-05, it is a Saturday, and the vintage holds data through that same Saturday,
   so it cannot have been released on that date. The hub README calls it the release's
-  reference date. Was the vintage labeled L available on Wednesday L + 4 (the next round's due
-  date)? The 2023-24 FluSight-ensemble forecasts suggest not: their horizon -1 (week L)
-  intervals are wide and their medians rarely equal the reported values, which would not be
-  the case if week L had been published. So a Saturday label L is treated as released on
-  Friday L + 6, the official release day. For a Wednesday forecast this means data through 11
-  days before.
-- These observations are recomputed by `flutrack hub-checks` in the backtest workflow and saved
-  in `results/hub_checks.json` (`vintage_lags`, `ensemble_h_minus_1_2023_24`). The same file's
-  `flusight_baseline_last_value` shows which week FluSight-baseline's flat median (its last
-  observed value) matches in each development season.
-
-This is an assumption, and it can only work against us. If real-time forecasters had data
-sooner than Friday L + 6, our development-season forecasts see a week less than theirs did, so
-our backtest is handicapped by a week compared with FluSight's real-time forecasts. It cannot
-let a forecast see data released after its deadline. The first development run hints that the
-handicap is real: our flat baseline's median differs from FluSight-baseline's on most targets
-(results/backtest/dev/scores.csv), although both use the last observed value. The held-out
-season (2025-26) is not affected: its vintages carry their release dates.
+  reference date. A Saturday label L is treated as released on Wednesday L + 4 at noon ET, the
+  day the hub updates its target data ("every Wednesday by midday", hub target-data README).
+  For a Wednesday forecast this means data through the Saturday before, the same as in live
+  operation.
+- Evidence, recomputed by `flutrack hub-checks` in the backtest workflow and saved in
+  `results/hub_checks.json`: FluSight-baseline's horizon-0 median is its last observed value,
+  and in both development seasons it almost always equals week R - 7 from the vintage labeled
+  R - 7, and almost never week R - 14 (`flusight_baseline_last_value`). So real-time
+  forecasters had week R - 7 on the due Wednesday.
+- History of this decision: the first version (until 2026-12-10) assumed Friday L + 6, based
+  on the 2023-24 FluSight-ensemble's horizon -1 forecasts (`ensemble_h_minus_1_2023_24`: wide
+  intervals, medians rarely equal to the reported value). That was weak evidence: an ensemble's
+  median need not equal a known value. The FluSight-baseline check is direct, so the rule was
+  changed to Wednesday L + 4 before the held-out season was scored, and the development
+  backtest was rerun (logged with the reason in `results/backtest/RERUN_LOG.jsonl`).
+- Remaining risk: if some vintage was in fact posted later on a Wednesday than the 11 PM ET
+  deadline, a backtest forecast could see one week too early. The FluSight-baseline match rate
+  (`share_equal` in `results/hub_checks.json`) bounds how often that could matter. The held-out
+  season (2025-26) is not affected: its vintages carry their release dates.
 
 ## Population limit
 

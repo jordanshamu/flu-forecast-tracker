@@ -143,10 +143,10 @@ everything runs on the fixtures in `tests/fixtures/`.
 - The backtest is retrospective. It uses only data available at each deadline, but the models
   were designed after those seasons happened.
 - Before July 2025 the hub's archive does not record exact release dates. The backtest assumes
-  each of those vintages was released on the Friday after its newest week (evidence in
-  [docs/DESIGN.md](docs/DESIGN.md)). If real-time forecasters had data sooner, this handicaps
-  our development-season forecasts by a week compared with FluSight's; it cannot let a
-  forecast see data released after its deadline.
+  each of those vintages was released on the Wednesday after its newest week, the hub's
+  weekly update day; FluSight-baseline's real-time forecasts match that (evidence and the
+  history of this choice in [docs/DESIGN.md](docs/DESIGN.md)). The held-out season does not
+  depend on this assumption.
 - Counts are revised after release. Live scores stay provisional for 4 weeks; later revisions
   do not change a frozen score.
 - Rehearsal forecasts are a test of the machinery, not real-time forecasts, and are never
